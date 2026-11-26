@@ -73,7 +73,7 @@
 
 ## 正确的单页评审表示例
 
-`advisor-review` 的 `metadata` 必填 `title`、`student_name`、`student_id`、`college`、`major`；`sections` 的字段都可省略，省略时渲染器补空值，适合先印空白表再手写：
+`advisor-review` 的 `metadata` 必填 `title`、`student_name`、`student_id`、`college`、`major`；`sections` 的字段都可省略，省略时渲染器补空值，适合先印空白表再手写。`comments` 默认也是空数组（留白给教师手写），不是必须由 Agent 填一段评语：
 
 ```json
 {
@@ -99,7 +99,7 @@
 
 | `sections` 键 | 类型 | 说明 |
 | --- | --- | --- |
-| `comments` | 文本块数组 | 评语/答辩记录 |
+| `comments` | 文本块数组 | 评语/答辩记录；默认空数组，留白给教师手写 |
 | `division_of_work` | 文本块数组 | 分工情况 |
 | `suggested_grade` | 字符串 | 建议成绩，如 `89.5` |
 | `questions` | 数组 | 每项 `{question: [文本块], answer: [文本块]}` |
@@ -152,6 +152,9 @@ py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc <doc> --data wo
 
 # 再编译
 py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc <doc> --data work\<doc>.json --out work\<doc> --overwrite
+
+# 交付门禁（用你自己的 JSON，不要用 normal.json）
+py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> --pdf work\<doc>\main.pdf --json work\<doc>.json
 ```
 
 输出：`work/<doc>/main.pdf`。
@@ -167,7 +170,9 @@ py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc <doc> --data wo
 - 不缩字号；
 - 不改 `templates/<doc>/spec/layout.json`、`templates/common/` 或渲染器。
 
-渲染器会以 `SINGLE_PAGE_OVERFLOW` 失败；按提示缩短内容后重跑。缺少 `pdfinfo` 时会直接报错，不会把未验证的 PDF 当成功。
+渲染器会在写 TeX 之前用真实字体宽度做预检，以 `SINGLE_PAGE_OVERFLOW` 失败；不是编译完才发现。学院 + 专业同排时，两者合计 18 个汉字可通过，19 个会触发溢出；超长时先缩短字段，不要缩字号。缺少 `pdfinfo` 时会直接报错，不会把未验证的 PDF 当成功。
+
+有意的空白表（`comments` 留空、打印后手写）不算错误；交付门禁会把它标为待确认，加 `--allow-blank-form` 表示这是预期状态。
 
 ## 不要做的事
 

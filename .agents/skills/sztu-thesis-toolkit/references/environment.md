@@ -28,6 +28,8 @@
 py -3 -m pip install -r requirements.txt
 ```
 
+`py -3` 是 Windows Python Launcher（启动器）写法；在 venv 或 conda 里改用 `python`，并确认装包和运行脚本使用同一个解释器。
+
 TeX Live 安装后确认：
 
 ```powershell
@@ -80,6 +82,16 @@ py -3 .agents/skills/sztu-thesis-toolkit/scripts/validate_fixtures.py
 ```
 
 它用 `jsonschema` 校验 7 套过程文档的 fixtures；修改 schema、fixture 或渲染器后先跑这一步。
+
+## 交付门禁
+
+编译完成后运行：
+
+```powershell
+py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> --pdf <pdf> --json <json>
+```
+
+它检查 PDF 存在、页数、四张单页表是否 1 页、文本层、源数据/schema 和封面占位词。四张单页表如果是有意留白手写，加 `--allow-blank-form`。它不能证明内容正确；通过后仍要目检 150 DPI 中文页。
 
 ## 目录
 

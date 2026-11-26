@@ -14,6 +14,7 @@
 
 - 运行 `py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_env.py`；它检查 Python/TeX 宏包、`pdfinfo`，并逐套检查论文与 7 套过程文档的字体（论文 5 类 + 任务书华文行楷 + 中期检查方正小标宋简体）。
 - 修改 schema、fixture 或渲染器后，先运行 `validate_fixtures.py`。
+- 编译成功后运行 `.agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> --pdf <pdf> [--json <json>]`；它检查页数、单页表、文本层和占位词，但不能证明内容正确。
 - 过程文档 JSON 顶层只能是 `schema_version`、`metadata`、`sections`；没有 `student`/`document`/`content` 分组。
 
 ## 任务边界

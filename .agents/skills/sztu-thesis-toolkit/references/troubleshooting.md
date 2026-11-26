@@ -4,6 +4,10 @@
 
 编译失败时不要连续重跑。先看日志里的第一个 `!` 或 `Error`，修完再跑。
 
+## latexmk 第一轮报 `Missing input file '...toc'` / `Missing bbl file`
+
+这是正常的中途提示，不是失败：第一轮还没有生成目录和参考文献，后面的轮次会补上。判断成败看最终退出码和 PDF，不要因为这几行就中断或手工造 `.toc`/`.bbl`。
+
 ## 找不到 xelatex / bibtex / kpsewhich / pdfinfo
 
 - 安装 TeX Live（完整安装通常自带全部工具）；
@@ -11,6 +15,10 @@
 - 重开终端后运行 `py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_env.py`。
 
 `pdfinfo` 是必需项：四张单页表要靠它确认页数。缺少时不会删除已生成的 PDF，而是直接报错，不要把该 PDF 当成功结果。
+
+## 命令里的 `py -3` 指向了错误的 Python
+
+文档里的 `py -3` 是 Windows Python Launcher（启动器）写法。在 venv 或 conda 环境里，`py -3` 可能绕过当前环境；此时把 `py -3` 换成 `python`，并确保 `pip install -r requirements.txt` 和运行脚本用的是同一个解释器。
 
 ## 缺字体
 
@@ -54,6 +62,19 @@ SINGLE_PAGE_OVERFLOW
   ```
 
 - 仍然异常时报告字体/渲染器问题，不要用其他字体硬替。
+
+## 交付门禁失败
+
+`check_delivery.py` 的失败项按顺序处理：
+
+- `PDF 不存在`：先跑 `render.py`；
+- `页数` 或 `单页表必须 1 页`：单页表缩短内容，非单页文档检查是否编译完整；
+- `PDF 含占位/示例文字`：替换封面“填写姓名”等占位、示例姓名/学号/学院；论文还要查 `thesis/content/*.tex`；
+- `schema ...`：按 `templates/<doc>/schema/` 修正 JSON，不要改 schema 迁就数据；
+- `文本层过短/没有可提取文本`：检查字体嵌入和 PDF 是否空白；
+- `comments 为空` 只是提示：如果是有意留白手写，加 `--allow-blank-form`。
+
+门禁通过只说明这些自动项没发现问题，不说明内容正确；仍要目检 150 DPI 中文页。
 
 ## 输出还是旧 PDF
 

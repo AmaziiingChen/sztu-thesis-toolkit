@@ -65,10 +65,12 @@
           "type": "string"
         },
         "college": {
-          "type": "string"
+          "type": "string",
+          "description": "与 major 同排；两者合计 18 个汉字可通过，19 个会触发 SINGLE_PAGE_OVERFLOW。"
         },
         "major": {
-          "type": "string"
+          "type": "string",
+          "description": "与 college 同排；两者合计 18 个汉字可通过，19 个会触发 SINGLE_PAGE_OVERFLOW。"
         },
         "advisor": {
           "type": "string"

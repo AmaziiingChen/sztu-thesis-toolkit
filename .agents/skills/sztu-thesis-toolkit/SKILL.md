@@ -12,7 +12,7 @@ description: 把用户提供的正文排版为深圳技术大学本科毕业论�
 - 仓库根目录：包含 `AGENTS.md`、`thesis/`、`templates/`、`.agents/`。
 - 论文工作目录：`thesis/`。
 - 7 套过程文档：`templates/<doc>/`。
-- 统一入口：`.agents/skills/sztu-thesis-toolkit/scripts/render.py`；环境检查：同目录 `check_env.py`。
+- 统一入口：`.agents/skills/sztu-thesis-toolkit/scripts/render.py`；环境检查：同目录 `check_env.py`；交付门禁：同目录 `check_delivery.py`。
 
 以下命令默认在**仓库根目录**运行。
 
@@ -56,7 +56,13 @@ py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc thesis
 ```
 
 4. 检查 `thesis/sztuthesis_main.pdf`：页数、目录、参考文献、中文封面；
-5. 不要手改 PDF、`.bbl`、`.aux`、`.toc`；不要改 `thesis/SZTUthesis.cls` 来迁就正文。
+5. 跑交付门禁：
+
+   ```powershell
+   py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc thesis --pdf thesis/sztuthesis_main.pdf
+   ```
+
+6. 不要手改 PDF、`.bbl`、`.aux`、`.toc`；不要改 `thesis/SZTUthesis.cls` 来迁就正文。
 
 ## 四、过程文档流程
 
@@ -69,11 +75,27 @@ py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc thesis
 py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc <doc> --data work\<doc>.json --out work\<doc> --overwrite
 ```
 
-5. 检查输出 `main.pdf` 的页数和字段。
+5. 跑交付门禁：
 
-评审表、答辩记录、成绩评定表必须单页；溢出时缩短内容，不要缩字号，也不要改 `spec/layout.json`。
+   ```powershell
+   py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> --pdf work\<doc>\main.pdf --json work\<doc>.json
+   ```
+
+   四张单页表如果是有意留白供手写，加 `--allow-blank-form`。
+
+6. 检查输出 `main.pdf` 的页数和字段。
+
+评审表、答辩记录、成绩评定表必须单页；溢出时缩短内容，不要缩字号，也不要改 `spec/layout.json`。`comments` 默认为空数组，留白给教师手写，不是必须由 Agent 填评语。
 
 ## 五、中文与交付检查
+
+编译成功后先跑交付门禁；它检查 PDF 存在、页数、单页表页数、文本层、源数据/schema 和封面占位：
+
+```powershell
+py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> --pdf <pdf> --json <json>
+```
+
+它不能证明内容正确；通过后仍要目检：
 
 ```powershell
 pdftoppm -f 1 -l 1 -r 150 -png work\<doc>\main.pdf work\<doc>\page

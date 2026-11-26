@@ -91,7 +91,7 @@ py -3 .agents/skills/sztu-thesis-toolkit/scripts/validate_fixtures.py
 py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> --pdf <pdf> --json <json>
 ```
 
-它检查 PDF 存在、页数、四张单页表是否 1 页、文本层、源数据/schema 和封面占位词。四张单页表如果是有意留白手写，加 `--allow-blank-form`。它不能证明内容正确；通过后仍要目检 150 DPI 中文页。
+它检查 PDF 存在、页数、四张单页表是否 1 页、文本层、源数据/schema、封面占位词和 citation。citation 默认读 PDF 旁同名 `.log`/`.blg`，只拦未定义 key/BibTeX 缺失条目；日志在别处时加 `--log <path>`。四张单页表如果是有意留白手写，加 `--allow-blank-form`。多份文档可选用 `check_profile.py` 查公共 metadata 冲突。它不能证明内容正确；通过后仍要目检 150 DPI 中文页。
 
 ## 目录
 

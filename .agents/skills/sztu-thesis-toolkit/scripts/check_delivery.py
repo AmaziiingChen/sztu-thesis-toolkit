@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""交付前门禁：检查 PDF 页数、占位文字、过程文档 JSON schema。
+"""交付前门禁：检查 PDF 页数、占位文字、citation、过程文档 JSON schema。
 
 用法（仓库根目录）：
     py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py \
@@ -220,11 +220,68 @@ def _check_source(doc: str, json_path: Path | None, allow_blank_form: bool) -> t
     return errors, warnings
 
 
+def _check_citations(pdf: Path, log_path: Path | None) -> tuple[list[str], list[str]]:
+    """只拦坏引用：未定义 citation 或 BibTeX 找不到条目；其余只提示。"""
+    log = log_path if log_path is not None else pdf.with_suffix(".log")
+    blg = log.with_suffix(".blg")
+    if not log.is_file():
+        return [], [f"未找到 LaTeX 日志（{log}），跳过 citation 检查"]
+    text = log.read_text(encoding="utf-8", errors="replace")
+    missing: set[str] = set()
+    warnings: list[str] = []
+    for match in re.finditer(r"Citation [`']([^`']+)[`'] on page .*? undefined", text):
+        missing.add(match.group(1))
+    if "There were undefined citations" in text and not missing:
+        missing.add("<未给出 key>")
+    if blg.is_file():
+        bibtex = blg.read_text(encoding="utf-8", errors="replace")
+        for match in re.finditer(r'I didn\'t find a database entry for "([^"]+)"', bibtex):
+            missing.add(match.group(1))
+        for match in re.finditer(r"I couldn't open database file ([^\s]+)", bibtex):
+            missing.add(f"数据库文件 {match.group(1)}")
+        for match in re.finditer(r"Warning--empty\s+(\S+)\s+in\s+([^\n]+)", bibtex):
+            warnings.append(
+                f"BibTeX 提示字段为空：{match.group(1)} in {match.group(2).strip()}"
+            )
+
+    aux = log.with_suffix(".aux")
+    if aux.is_file():
+        aux_text = aux.read_text(encoding="utf-8", errors="replace")
+        cited: set[str] = set()
+        for match in re.finditer(r"\\citation\{([^}]*)\}", aux_text):
+            cited.update(key.strip() for key in match.group(1).split(",") if key.strip())
+        if "*" not in cited:
+            bib_files: list[Path] = []
+            for match in re.finditer(r"\\bibdata\{([^}]*)\}", aux_text):
+                for name in match.group(1).split(","):
+                    name = name.strip()
+                    if name:
+                        bib_files.append(aux.parent / f"{name}.bib")
+            bib_keys: set[str] = set()
+            for bib_file in bib_files:
+                if not bib_file.is_file():
+                    continue
+                bib_text = bib_file.read_text(encoding="utf-8", errors="replace")
+                for match in re.finditer(r"@(\w+)\s*\{\s*([^,\s]+)\s*,", bib_text):
+                    if match.group(1).lower() not in {"string", "preamble", "comment"}:
+                        bib_keys.add(match.group(2))
+            unused = sorted(bib_keys - cited)
+            if unused:
+                warnings.append(f"bib 中未被引用的条目：{', '.join(unused)}")
+
+    errors = [f"未定义 citation：{key}" for key in sorted(missing)]
+    return errors, warnings
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--doc", choices=DOCS, required=True, help="文档类型")
     parser.add_argument("--pdf", required=True, help="待检查的 PDF")
     parser.add_argument("--json", help="过程文档的输入 JSON；论文不需要")
+    parser.add_argument(
+        "--log",
+        help="LaTeX 日志；默认取 PDF 同目录同名 .log，.blg 自动取同目录同名文件",
+    )
     parser.add_argument(
         "--allow-blank-form",
         action="store_true",
@@ -240,6 +297,11 @@ def main() -> int:
         json_path = Path(args.json).expanduser()
         if not json_path.is_absolute():
             json_path = (Path.cwd() / json_path).resolve()
+    log_path = None
+    if args.log:
+        log_path = Path(args.log).expanduser()
+        if not log_path.is_absolute():
+            log_path = (Path.cwd() / log_path).resolve()
 
     errors: list[str] = []
     warnings: list[str] = []
@@ -299,6 +361,15 @@ def main() -> int:
     else:
         errors.append("PDF 没有可提取文本（可能是空白页或纯图片）")
         print("[失败] PDF 没有可提取文本", file=sys.stderr)
+
+    citation_errors, citation_warnings = _check_citations(pdf, log_path)
+    errors.extend(citation_errors)
+    warnings.extend(citation_warnings)
+    if citation_errors:
+        for error in citation_errors:
+            print(f"[失败] {error}", file=sys.stderr)
+    elif not citation_warnings:
+        print("[通过] citation")
 
     for warning in warnings:
         print(f"[提示] {warning}")

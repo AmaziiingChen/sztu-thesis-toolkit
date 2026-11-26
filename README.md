@@ -37,6 +37,7 @@ sztu-thesis-toolkit/
 │        └─ scripts/
 │           ├─ check_env.py
 │           ├─ check_delivery.py
+│           ├─ check_profile.py  # 可选：跨文档 metadata 一致性
 │           ├─ render.py
 │           └─ validate_fixtures.py
 ├─ thesis/                       # 论文工作目录
@@ -80,8 +81,11 @@ py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc proposal --data
 # 指导教师评审表（单页）
 py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc advisor-review --data templates\advisor-review\fixtures\normal.json --out work\advisor-review --overwrite
 
-# 交付门禁：检查页数、占位词、JSON schema（用你自己的 work\<doc>.json，不要用 normal.json）
+# 交付门禁：检查页数、占位词、JSON schema、citation（用你自己的 work\<doc>.json，不要用 normal.json）
 py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> --pdf work\<doc>\main.pdf --json work\<doc>.json
+
+# 可选：检查多份文档的公共 metadata 是否一致（不改任何 JSON）
+py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_profile.py --json work\<doc>.json --json work\<other>.json
 ```
 
 `--doc` 可选：`thesis`、`proposal`、`task-book`、`midterm`、`advisor-review`、`reviewer-review`、`defense-record`、`grade-assessment`。
@@ -92,7 +96,7 @@ py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> -
 2. 读 `.agents/skills/sztu-thesis-toolkit/SKILL.md`；
 3. 按文档类型选择 `references/` 中的对应说明；
 4. 论文改 `thesis/content/`，过程文档按 `templates/<doc>/schema/` 生成 JSON；顶层只能是 `schema_version`/`metadata`/`sections`；
-5. 用 `scripts/render.py` 编译，跑 `scripts/check_delivery.py` 检查页数/单页表/占位词，再目检中文；改 schema/fixture 后先跑 `validate_fixtures.py`。
+5. 用 `scripts/render.py` 编译，跑 `scripts/check_delivery.py` 检查页数/单页表/占位词/citation，再目检中文；改 schema/fixture 后先跑 `validate_fixtures.py`；多份文档可选用 `check_profile.py` 查 metadata 冲突。
 
 ## 字体
 
@@ -110,7 +114,8 @@ py -3 thesis/scripts/check_fonts.py --font-dir "C:\你的字体文件夹"
 
 ## 验证边界
 
-- `check_delivery.py` 只覆盖页数、单页表、文本层和占位词，不证明内容正确；
+- `check_delivery.py` 只覆盖页数、单页表、文本层、占位词和 citation 定义完整性，不证明内容正确；citation 只拦未定义 key/BibTeX 缺失条目，不检查 GB/T 7714 格式；
+- `check_profile.py` 只比较各方都有的 metadata 字段，不合并、不改写 JSON，也不证明内容正确；
 - 自动检查只覆盖编译、页数、文本提取和字体可加载；
 - `pdftotext` 能提取中文不等于字形正确，至少目检 1 页中文密集内容（150 DPI）；
 - 学校/导师的最终验收不由本工具完成。

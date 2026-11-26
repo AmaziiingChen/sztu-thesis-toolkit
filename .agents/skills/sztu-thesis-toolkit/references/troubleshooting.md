@@ -71,10 +71,15 @@ SINGLE_PAGE_OVERFLOW
 - `页数` 或 `单页表必须 1 页`：单页表缩短内容，非单页文档检查是否编译完整；
 - `PDF 含占位/示例文字`：替换封面“填写姓名”等占位、示例姓名/学号/学院；论文还要查 `thesis/content/*.tex`；
 - `schema ...`：按 `templates/<doc>/schema/` 修正 JSON，不要改 schema 迁就数据；
+- `未定义 citation ...`：检查正文 `\cite{key}` 与 `thesis/thesis-references.bib` 是否拼写一致；`.log` 显示 `Citation ... undefined`、`.blg` 显示 `I didn't find a database entry` 都是同一个问题。门禁默认读 PDF 旁同名 `.log`/`.blg`；日志在别处时加 `--log <path>`。未使用条目、空字段只提示，不会让门禁失败；
 - `文本层过短/没有可提取文本`：检查字体嵌入和 PDF 是否空白；
 - `comments 为空` 只是提示：如果是有意留白手写，加 `--allow-blank-form`。
 
 门禁通过只说明这些自动项没发现问题，不说明内容正确；仍要目检 150 DPI 中文页。
+
+## 跨文档 metadata 不一致
+
+`check_profile.py` 只比较 `title`、`student_name`、`student_id`、`college`、`major`、`advisor` 这些各方都有的字段；论文从 `thesis/content/info.tex` 读取对应值。它不会自动合并或改写 JSON：先确认哪份文档是准的，再手工改其余文档。缺字段不报错，只有同一字段出现不同值才失败。
 
 ## 输出还是旧 PDF
 

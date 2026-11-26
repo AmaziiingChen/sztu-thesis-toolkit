@@ -12,7 +12,7 @@ description: 把用户提供的正文排版为深圳技术大学本科毕业论�
 - 仓库根目录：包含 `AGENTS.md`、`thesis/`、`templates/`、`.agents/`。
 - 论文工作目录：`thesis/`。
 - 7 套过程文档：`templates/<doc>/`。
-- 统一入口：`.agents/skills/sztu-thesis-toolkit/scripts/render.py`；环境检查：同目录 `check_env.py`；交付门禁：同目录 `check_delivery.py`。
+- 统一入口：`.agents/skills/sztu-thesis-toolkit/scripts/render.py`；环境检查：同目录 `check_env.py`；交付门禁：同目录 `check_delivery.py`；跨文档 metadata 一致性（可选）：同目录 `check_profile.py`。
 
 以下命令默认在**仓库根目录**运行。
 
@@ -89,13 +89,21 @@ py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc <doc> --data wo
 
 ## 五、中文与交付检查
 
-编译成功后先跑交付门禁；它检查 PDF 存在、页数、单页表页数、文本层、源数据/schema 和封面占位：
+编译成功后先跑交付门禁；它检查 PDF 存在、页数、单页表页数、文本层、源数据/schema、封面占位和 citation：
 
 ```powershell
 py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> --pdf <pdf> --json <json>
 ```
 
-它不能证明内容正确；通过后仍要目检：
+citation 检查默认读 PDF 同目录同名 `.log`（`.blg` 也自动读）；日志不在旁边时用 `--log <path>`。它只拦未定义 citation key、BibTeX 找不到条目或打不开数据库文件；未使用条目、空字段只提示不失败，GB/T 7714 格式仍需人工/学校检查。
+
+跨文档 metadata 是可选项，不强制单一 profile，也不改任何 JSON。需要查论文与过程文档的 `title/student_name/student_id/college/major/advisor` 是否一致时：
+
+```powershell
+py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_profile.py --json work\proposal.json --json work\task-book.json --thesis-info thesis/content/info.tex
+```
+
+只比较各方都有的字段；有冲突返回 1，不自动合并。它不能证明内容正确；通过后仍要目检：
 
 ```powershell
 pdftoppm -f 1 -l 1 -r 150 -png work\<doc>\main.pdf work\<doc>\page

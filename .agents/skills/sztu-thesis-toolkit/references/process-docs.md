@@ -159,6 +159,8 @@ py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> -
 
 输出：`work/<doc>/main.pdf`。
 
+多份文档共用同一人/题目时，可选跑 `check_profile.py` 查 `title`/`student_name`/`student_id`/`college`/`major`/`advisor` 是否一致；它只报告冲突，不合并 JSON，也不要求存在 `work/profile.json`。
+
 不传 `--data` 时会用 `templates/<doc>/fixtures/normal.json`，那是**示例数据**，只能用于试跑，不能当用户内容交付。
 
 ## 单页规则

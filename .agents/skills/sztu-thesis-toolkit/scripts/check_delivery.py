@@ -244,7 +244,7 @@ def main() -> int:
     errors: list[str] = []
     warnings: list[str] = []
 
-    print(f"[门禁] {args.doc}：{pdf}")
+    print(f"[门禁] {args.doc}：{pdf}", flush=True)
     if not pdf.is_file():
         print(f"[失败] PDF 不存在：{pdf}", file=sys.stderr)
         return 1

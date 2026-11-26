@@ -1,0 +1,128 @@
+{
+  "version": "0.5",
+  "typography": {
+    "title": {
+      "cjk_font_role": "cjk_form_title",
+      "latin_font_role": "latin",
+      "size": "小二",
+      "bold": false
+    },
+    "label": {
+      "cjk_font_role": "cjk_body",
+      "latin_font_role": "latin",
+      "size": "小四",
+      "bold": false
+    },
+    "data": {
+      "cjk_font_role": "cjk_body",
+      "latin_font_role": "latin",
+      "size": "五号",
+      "bold": false
+    },
+    "body": {
+      "cjk_font_role": "cjk_body",
+      "latin_font_role": "latin",
+      "size": "五号",
+      "bold": false
+    },
+    "teacher_header": {
+      "cjk_font_role": "cjk_body",
+      "latin_font_role": "latin",
+      "size": "小四",
+      "bold": true
+    },
+    "teacher_body": {
+      "cjk_font_role": "cjk_body",
+      "latin_font_role": "latin",
+      "size": "小四",
+      "bold": false
+    },
+    "signature": {
+      "cjk_font_role": "cjk_body",
+      "latin_font_role": "latin",
+      "size": "小四",
+      "bold": false
+    }
+  },
+  "paragraphs": {
+    "line_spacing": 1.0,
+    "first_line_indent_em": 2.0,
+    "list_level_indent_em": 2.0,
+    "list_hanging_indent_em": 0.0,
+    "list_marker_gap_em": 0.25,
+    "list_max_depth": 4,
+    "unordered_list_markers": ["•", "◦", "▪", "▫"],
+    "outline_level_indent_em": 1.0,
+    "outline_hanging_indent_em": 1.5,
+    "research_heading_space_before_pt": 12.0,
+    "caption_space_before_pt": 3.0,
+    "caption_space_after_pt": 3.0
+  },
+  "page": {
+    "width_mm": 210.0,
+    "height_mm": 297.0,
+    "top_margin_mm": 25.4,
+    "bottom_margin_mm": 25.4,
+    "left_margin_mm": 31.75,
+    "right_margin_mm": 31.75
+  },
+  "table": {
+    "width_mm": 150.32,
+    "column_widths_mm": [25.03, 48.54, 29.9, 46.85],
+    "border_pt": 0.5,
+    "title_vertical_padding_mm": 1.5,
+    "title_row_content_min_height_mm": 6.4,
+    "horizontal_padding_mm": 1.905,
+    "top_bottom_padding_mm": 0.0,
+    "flow_vertical_padding_mm": 1.5,
+    "flow_end_space_mm": 4.0,
+    "section_title_content_gap_mm": 0.0
+  },
+  "row_min_heights_mm": {
+    "metadata": 9.4,
+    "teacher_header": 8.01,
+    "teacher_option_first": 12.1,
+    "teacher_option": 12.28
+  },
+  "section_min_heights_mm": {
+    "progress": 55.12,
+    "teacher_opinion": 88.2,
+    "review_group_opinion": 77.3
+  },
+  "latex_pagination": {
+    "teacher_opinion_height_mm": 84.0,
+    "review_group_opinion_height_mm": 72.0
+  },
+  "image": {
+    "default_width_mm": 120.0,
+    "max_width_mm": 146.0,
+    "max_height_mm": 180.0,
+    "caption_prefix": "图",
+    "source_prefix": "来源："
+  },
+  "embedded_table": {
+    "rows_per_fragment": 8,
+    "fragment_gap_pt": 6.0,
+    "width_mm": 142.0,
+    "border_pt": 0.5,
+    "cell_padding_mm": 1.2,
+    "caption_space_before_pt": 3.0,
+    "caption_space_after_pt": 3.0
+  },
+  "figure_group": {
+    "width_mm": 142.0,
+    "column_gap_mm": 3.0,
+    "row_gap_mm": 3.0,
+    "max_item_height_mm": 75.0
+  },
+  "equation": {
+    "width_mm": 142.0,
+    "space_before_pt": 3.0,
+    "space_after_pt": 3.0
+  },
+  "signature": {
+    "right_inset_mm": 7.5,
+    "teacher_blank_width_mm": 45.0,
+    "review_blank_width_mm": 35.0
+  }
+}

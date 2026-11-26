@@ -1,0 +1,30 @@
+# 生成物
+tmp/
+work/
+sztuthesis_main.pdf
+main.pdf
+*.aux
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.xdv
+*.synctex.gz
+*.bcf
+*.run.xml
+sztuthesis_main.thm
+
+# 本机字体配置（含机器路径，不提交）
+sztu-fonts.local.tex
+sztu-fonts.local.json
+fonts.local/
+
+# Python
+__pycache__/
+*.pyc
+.venv/

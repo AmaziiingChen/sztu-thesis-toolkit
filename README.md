@@ -1,13 +1,6 @@
 # SZTU 论文与过程文档工具包
 
-把深圳技术大学本科毕业论文和 7 套过程文档的 LaTeX 模板，做成一个可交给 Agent 使用的工具包：
-
-- 用户提供正文/数据；
-- Agent 按 skill 的流程填进模板；
-- 运行命令编译；
-- 得到 PDF。
-
-**只做 LaTeX → PDF，不生成 Word。** 主要面向中文 Windows，但模板和脚本本身不绑定某个 Agent。
+把深圳技术大学本科毕业论文和 7 套过程文档的 LaTeX 模板交给 Agent：用户提供正文、数据和图片，Agent 按 skill 的流程填进模板并编译，得到 PDF。
 
 覆盖 8 种文档：
 
@@ -22,16 +15,17 @@
 | 答辩记录 | JSON | 单页 `main.pdf` |
 | 成绩评定表 | JSON | 单页 `main.pdf` |
 
+主要面向中文 Windows；模板和脚本不绑定某个 Agent。
+
 ## 两种使用方式
 
 ### 1. 作为 skill 安装（普通用户）
 
-`skills/sztu-thesis-toolkit/` 是一个**只读 skill**，不是论文工作区。它包含流程、脚本和模板资产；用户把它放进自己使用的 Agent 的 skills 目录，然后在对话里让 Agent 在当前工作目录初始化项目。
+`skills/sztu-thesis-toolkit/` 是分发给 Agent 的只读 skill，包含流程、脚本和模板资产。把它放进所用 Agent 的 skills 目录，然后让 Agent 在当前工作目录初始化项目。
 
 - 不同 Agent 的 skills 目录不同，按该 Agent 的文档放置；
-- skill 目录不要用来写论文，不要在里面编译；
-- 首次使用时，Agent 会在用户当前工作目录（Agent 产品为对话创建的 workspace）运行 `init_workspace.py`，把 `thesis/`、`templates/`、`tools/` 复制过去；
-- 之后所有编辑、编译和 PDF 都在用户工作区，不在 skill 目录。
+- 首次使用时，Agent 在当前工作目录运行 `init_workspace.py`，生成 `thesis/`、`templates/`、`tools/`；
+- 之后的编辑、编译和 PDF 都留在当前工作目录。
 
 ### 2. 作为开发源（维护者）
 
@@ -63,7 +57,7 @@ sztu-thesis-toolkit/
       │  ├─ render.py
       │  ├─ check_delivery.py
       │  ├─ check_profile.py
-      │  ├─ test_all.py          # 本地 8 类文档端到端
+      │  ├─ test_all.py          # 仓库本地验收，不复制到用户工作区
       │  └─ validate_fixtures.py
       └─ assets/
          ├─ thesis/              # 复制到工作区的论文模板
@@ -89,7 +83,7 @@ python tools/sync_skill_assets.py --check
 
 把 `skills/sztu-thesis-toolkit/` 放进 Agent 的 skills 目录后，在对话中：
 
-1. 在当前项目目录运行初始化。如果还没有 `thesis/`、`templates/`、`AGENTS.md`：
+1. 首次使用，或需要补齐 `thesis/`、`templates/`、`AGENTS.md` 时，在当前项目目录运行初始化：
 
    ```powershell
    python "<skill-dir>/scripts/init_workspace.py"
@@ -97,7 +91,7 @@ python tools/sync_skill_assets.py --check
 
    `<skill-dir>` 是 `SKILL.md` 所在目录。
 
-2. 初始化后，所有命令在 cwd 运行：
+2. 初始化后，所有命令都在当前工作目录运行：
 
    ```powershell
    python tools/check_env.py

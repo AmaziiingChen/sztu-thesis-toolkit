@@ -7,7 +7,7 @@
 
 - `skills/sztu-thesis-toolkit/`：唯一实现，含 `SKILL.md`、`references/`、`scripts/` 和 `assets/`。仓库开发和用户分发都使用这一份脚本。
 - `.agents/skills/sztu-thesis-toolkit/`：仅用于发现的指针，没有脚本或 references 副本；不要在这里再放实现。
-- `skills/sztu-thesis-toolkit/` 不是工作区，不要在这里写论文、生成 PDF 或运行编译。根目录是开发源，修改 `thesis/` 或 `templates/` 后运行 `python tools/sync_skill_assets.py --write` 生成 `assets/`。
+- `skills/sztu-thesis-toolkit/` 不是工作区，不要在这里写论文、生成 PDF 或运行编译。根目录是开发源。修改 `thesis/` 或 `templates/` 后：若改动落在 overlay 覆盖的文件，先同步更新 overlay 并运行 `python tools/sync_skill_assets.py --refresh-bases`；再运行 `--write` 生成 `assets/`，最后 `--check` 复验。
 - `thesis/`：论文工作目录。学生和 Agent 只改 `content/`、`thesis-references.bib` 和 `images/`。
 - `templates/`：7 套过程文档的 LaTeX 管线，输入 JSON，输出 PDF。
 - `docs/`：仓库级说明；论文相关说明在 `thesis/docs/`。
@@ -18,7 +18,7 @@
 - 修改 schema、fixture 或渲染器后，先运行 `python skills/sztu-thesis-toolkit/scripts/validate_fixtures.py`。
 - 编译成功后运行 `python skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> --pdf <pdf> [--json <json>]`；它检查页数、单页表、文本层、占位词和 citation（默认读 PDF 旁同名 `.log`/`.blg`，可用 `--log` 指定），但不能证明内容正确。
 - 多份文档共用同一人/题目时，可选运行 `check_profile.py --json <a.json> --json <b.json> [--thesis-info thesis/content/info.tex]`；它只报告 metadata 冲突，不合并、不改写 JSON。
-- 过程文档 JSON 顶层只能是 `schema_version`、`metadata`、`sections`；没有 `student`/`document`/`content` 分组。
+- 过程文档 JSON 顶层只能是 `schema_version`、`metadata`、`sections`；没有 `student`/`document`/`content` 分组。`work/*.json` 是源数据，会进版本控制；`work/<doc>/` 和 PDF 是生成物，已忽略。
 
 ## 任务边界
 

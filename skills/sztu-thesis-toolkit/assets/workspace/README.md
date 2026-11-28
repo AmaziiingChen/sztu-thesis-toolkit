@@ -9,7 +9,7 @@ python tools/check_env.py
 python tools/render.py --doc thesis
 ```
 
-论文 PDF 输出到 `thesis/sztuthesis_main.pdf`；过程文档输出到 `work/<doc>/main.pdf`。
+论文 PDF 输出到 `thesis/sztuthesis_main.pdf`；过程文档输出到 `work/<doc>/main.pdf`。用户提供的 `work/<doc>.json` 是源数据，会进版本控制；`work/<doc>/` 和 PDF 是生成物，不提交。
 
 ## 目录
 

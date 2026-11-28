@@ -67,7 +67,7 @@ python tools/render.py --doc thesis
 ## 五、过程文档流程
 
 1. 读 `<skill-dir>/references/process-docs.md`；顶层只能是 `schema_version`、`metadata`、`sections`，没有 `student`/`document`/`content` 分组；
-2. 按 `templates/<doc>/schema/` 把用户文字转成 JSON，写到 `work/<doc>.json`；
+2. 按 `templates/<doc>/schema/` 把用户文字转成 JSON，写到 `work/<doc>.json`；`work/*.json` 是源数据，会进版本控制，`work/<doc>/` 和 PDF 是生成物；
 3. 可先用 `--no-compile` 跑一遍结构校验；
 4. 运行：
 
@@ -81,11 +81,11 @@ python tools/render.py --doc <doc> --data work\<doc>.json --out work\<doc> --ove
    python tools/check_delivery.py --doc <doc> --pdf work\<doc>\main.pdf --json work\<doc>.json
    ```
 
-   四张单页表如果是有意留白供手写，加 `--allow-blank-form`；它只跳过 `comments` 空白提示，其他错误照常失败。
+   带 `comments` 栏的三张单页表如果是有意留白供手写，加 `--allow-blank-form`；它只跳过 `comments` 空白提示，其他错误照常失败。答辩记录没有 `comments`，无需这个参数。
 
 6. 检查输出 `main.pdf` 的页数和字段。
 
-评审表、答辩记录、成绩评定表必须单页；溢出时缩短内容，不要缩字号，也不要改 `spec/layout.json`。`comments` 默认为空数组，留白给教师手写，不是必须由 Agent 填评语。
+评审表、答辩记录、成绩评定表必须单页；溢出时缩短内容，不要缩字号，也不要改 `spec/layout.json`。有 `comments` 栏的评审表与成绩表默认空数组，留白给教师手写；答辩记录没有 `comments` 栏。
 
 ## 六、中文与交付检查
 

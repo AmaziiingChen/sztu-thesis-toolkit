@@ -13,9 +13,30 @@ from .font_files import resolve_font_files
 from .typography import load_document_layout
 
 KINDS = ('advisor-review','reviewer-review','defense-record','grade-assessment')
-METADATA_FIELDS = ('title','student_name','student_id','college','major','advisor','advisor_title','reviewer','reviewer_title','defense_time','defense_location','recorder','leader')
-SECTION_FIELDS = ('comments','division_of_work','suggested_grade','questions','members','final_grade','date')
-GUIDANCE_FIELDS = ('comments','division_of_work','questions')
+SECTION_DEFAULTS = {'comments':[],'division_of_work':[],'suggested_grade':'','questions':[],'members':[],'final_grade':'','date':''}
+
+KIND_FIELDS = {
+    'advisor-review': {
+        'metadata': ('title','student_name','student_id','college','major','advisor','advisor_title'),
+        'sections': ('comments','division_of_work','suggested_grade','date'),
+        'guidance': ('comments','division_of_work'),
+    },
+    'reviewer-review': {
+        'metadata': ('title','student_name','student_id','college','major','reviewer','reviewer_title'),
+        'sections': ('comments','suggested_grade','date'),
+        'guidance': ('comments',),
+    },
+    'defense-record': {
+        'metadata': ('title','student_name','student_id','major','advisor','advisor_title','defense_time','defense_location','recorder','leader'),
+        'sections': ('questions','members','date'),
+        'guidance': ('questions',),
+    },
+    'grade-assessment': {
+        'metadata': ('title','student_name','student_id','college','major'),
+        'sections': ('comments','final_grade','date'),
+        'guidance': ('comments',),
+    },
+}
 
 def layout(kind):
     if kind not in KINDS: raise DataError('unknown assessment form type')
@@ -42,33 +63,49 @@ def blocks(value,path):
 
 def validate_data(raw,kind):
     layout(kind)
+    fields=KIND_FIELDS[kind]
     if not isinstance(raw,dict) or set(raw)-{'schema_version','metadata','sections'} or raw.get('schema_version')!='0.1' or 'metadata' not in raw: raise DataError('assessment data must contain schema_version 0.1 and metadata; sections is optional')
     m=raw['metadata'];s=raw.get('sections') or {}
-    if not isinstance(m,dict) or set(m)-set(METADATA_FIELDS): raise DataError(f'metadata contains unknown fields: {sorted(set(m)-set(METADATA_FIELDS))}')
-    if not isinstance(s,dict) or set(s)-{'editable_headings','writing_guidance'}-set(SECTION_FIELDS): raise DataError(f'sections contains unknown fields: {sorted(set(s)-{"editable_headings","writing_guidance"}-set(SECTION_FIELDS))}')
-    defaults={'comments':[],'division_of_work':[],'suggested_grade':'','questions':[],'members':[],'final_grade':'','date':''}
-    s={**{key:defaults[key] for key in SECTION_FIELDS},**s}
+    if not isinstance(m,dict): raise DataError('metadata must be an object')
+    unknown=sorted(set(m)-set(fields['metadata']))
+    if unknown: raise DataError(f'metadata contains fields not used by {kind}: {unknown}; allowed fields: {list(fields["metadata"])}')
+    if not isinstance(s,dict): raise DataError('sections must be an object')
+    extra={'writing_guidance'}
+    if kind!='defense-record': extra.add('editable_headings')
+    allowed_sections=set(fields['sections'])|extra
+    unknown=sorted(set(s)-allowed_sections)
+    if unknown: raise DataError(f'sections contains fields not used by {kind}: {unknown}; allowed fields: {sorted(allowed_sections)}')
+    defaults=SECTION_DEFAULTS
+    s={**defaults,**s}
     if 'editable_headings' in s and type(s['editable_headings']) is not bool:raise DataError('sections.editable_headings must be a boolean')
-    metadata={k:text(m.get(k,''),'metadata.'+k,k in ('student_name','student_id','college','major')) for k in METADATA_FIELDS if k!='title'}
+    metadata={k:text(m.get(k,''),'metadata.'+k,k in ('student_name','student_id','college','major')) for k in fields['metadata'] if k!='title'}
     metadata['title']=normalize_paragraph(m.get('title'),'metadata.title',20000)
     if not runs_text(metadata['title']).strip(): raise DataError('metadata.title is required')
     if any('type' in r for r in metadata['title']): raise DataError('metadata.title supports text runs only')
-    sections={k:blocks(s[k],'sections.'+k) for k in ('comments','division_of_work')}
+    sections={k:defaults[k] for k in fields['sections']}
+    for key in fields['sections']:
+        if key in ('comments','division_of_work'):
+            sections[key]=blocks(s[key],'sections.'+key)
+        elif key=='questions':
+            if not isinstance(s[key],list): raise DataError('sections.questions must be an array')
+            sections[key]=[]
+            for i,q in enumerate(s[key]):
+                if not isinstance(q,dict) or set(q)!= {'question','answer'}: raise DataError(f'sections.questions[{i}] requires question and answer')
+                sections[key].append({k:blocks(q[k],f'sections.questions[{i}].{k}') for k in ('question','answer')})
+        elif key=='members':
+            if not isinstance(s[key],list): raise DataError('sections.members must be an array')
+            sections[key]=[text(v,f'sections.members[{i}]',True) for i,v in enumerate(s[key])]
+        else:
+            sections[key]=text(s[key],'sections.'+key)
     if 'editable_headings' in s:sections['editable_headings']=s['editable_headings']
     if 'writing_guidance' in s:
-        if not isinstance(s['writing_guidance'],dict) or set(s['writing_guidance'])-set(GUIDANCE_FIELDS):raise DataError('sections.writing_guidance must be a map with comments, division_of_work or questions keys')
+        if not isinstance(s['writing_guidance'],dict) or set(s['writing_guidance'])-set(fields['guidance']):
+            rejected=sorted(set(s['writing_guidance'])-set(fields['guidance'])) if isinstance(s['writing_guidance'],dict) else sorted(s['writing_guidance'])
+            raise DataError(f'sections.writing_guidance for {kind} accepts only: {list(fields["guidance"])}; got: {rejected}')
         sections['writing_guidance']={key:normalize_guidance(value,'sections.writing_guidance.'+key) for key,value in s['writing_guidance'].items()}
-    sections.update({k:text(s[k],'sections.'+k) for k in ('suggested_grade','final_grade','date')})
-    if not isinstance(s['members'],list): raise DataError('sections.members must be an array')
-    sections['members']=[text(v,f'sections.members[{i}]',True) for i,v in enumerate(s['members'])]
-    if not isinstance(s['questions'],list): raise DataError('sections.questions must be an array')
-    sections['questions']=[]
-    for i,q in enumerate(s['questions']):
-        if not isinstance(q,dict) or set(q)!= {'question','answer'}: raise DataError(f'sections.questions[{i}] requires question and answer')
-        sections['questions'].append({k:blocks(q[k],f'sections.questions[{i}].{k}') for k in ('question','answer')})
     if sections['date']:
         format_date(sections['date'])
-    if sections['final_grade']:
+    if sections.get('final_grade'):
         if re.fullmatch(r'[0-9]+(?:\.[0-9]+)?',sections['final_grade']) is None: raise DataError('sections.final_grade must be a nonnegative decimal number')
         try:
             grade=Decimal(sections['final_grade'])
@@ -166,28 +203,15 @@ def _writing_plan_v1(data,kind,spec,fonts):
     Source-identical prompts retain the original mixed typography. Other text
     uses the common body style, starting where the former prompt began.
     """
-    if not data['sections'].get('editable_headings',False):return spec,{}
+    if kind=='defense-record' or not data['sections'].get('editable_headings',False):return spec,{}
     out=deepcopy(spec);overrides={};regions=out['regions'];measure=Measure(fonts)
     def region(key):return next(r for r in regions if r['key']==key)
-    if kind!='defense-record':
-        pairs=[('comments','prompt')]+([('division_of_work','division-label')] if kind=='advisor-review' else [])
-        for field,key in pairs:
-            matched,content=split_writing_prompt(data['sections'][field],spec,key)
-            body=region(field);heading=region(key);overrides[field]=content
-            if not matched:
-                bottom=body['y_mm']+body['height_mm'];body['y_mm']=heading['y_mm'];body['height_mm']=bottom-body['y_mm'];regions.remove(heading)
-    else:
-        matched,intro=split_writing_prompt(data['sections']['comments'],spec,'questions-prompt')
-        heading=region('questions-prompt');question=region('questions');bottom=question['y_mm']+question['height_mm']
-        start=question['y_mm'] if matched else heading['y_mm']
-        if not matched:regions.remove(heading)
-        if intro:
-            height=measure.blocks_height(intro,question['width_mm'],spec)
-            ir={**question,'key':'editable-intro','source':'blocks','value':'comments','y_mm':start,'height_mm':height+.1}
-            regions.insert(regions.index(question),ir);overrides['editable-intro']=intro
-            start+=height+1
-        question['y_mm']=start;question['height_mm']=bottom-start
-        if question['height_mm']<0:overflow('sections.comments')
+    pairs=[('comments','prompt')]+([('division_of_work','division-label')] if kind=='advisor-review' else [])
+    for field,key in pairs:
+        matched,content=split_writing_prompt(data['sections'][field],spec,key)
+        body=region(field);heading=region(key);overrides[field]=content
+        if not matched:
+            bottom=body['y_mm']+body['height_mm'];body['y_mm']=heading['y_mm'];body['height_mm']=bottom-body['y_mm'];regions.remove(heading)
     return out,overrides
 
 def identity_row_plan(data,spec,fonts):
@@ -317,13 +341,8 @@ def writing_plan(data,kind,spec,fonts):
         height=guidance_height(heading,guidance_runs(heading,data),measure)
         end=question['y_mm']+question['height_mm'];gap=question['y_mm']-head['y_mm']-default_height
         start=head['y_mm']+height+(gap if height else 0);heading['height_mm']=min(max(height+2,2),end-head['y_mm'])
-        content=data['sections']['comments']
-        if content:
-            h=measure.blocks_height(content,question['width_mm'],spec)
-            intro={**question,'key':'editable-intro','source':'blocks','value':'comments','y_mm':start,'height_mm':h+.1}
-            regions.insert(regions.index(question),intro);overrides['editable-intro']=content;start+=h+1
         question['y_mm']=start;question['height_mm']=end-start
-        if question['height_mm']<0:overflow('sections.writing_guidance.questions or sections.comments')
+        if question['height_mm']<0:overflow('sections.writing_guidance.questions')
     return out,overrides
 
 def resolved_fonts(spec):

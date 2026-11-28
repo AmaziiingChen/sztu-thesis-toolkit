@@ -71,30 +71,6 @@
         "major": {
           "type": "string",
           "description": "与 college 同排；两者合计 18 个汉字可通过，19 个会触发 SINGLE_PAGE_OVERFLOW。"
-        },
-        "advisor": {
-          "type": "string"
-        },
-        "advisor_title": {
-          "type": "string"
-        },
-        "reviewer": {
-          "type": "string"
-        },
-        "reviewer_title": {
-          "type": "string"
-        },
-        "defense_time": {
-          "type": "string"
-        },
-        "defense_location": {
-          "type": "string"
-        },
-        "recorder": {
-          "type": "string"
-        },
-        "leader": {
-          "type": "string"
         }
       },
       "required": [
@@ -113,46 +89,6 @@
           "type": "array",
           "items": {
             "$ref": "../../common/schema/content-block.schema.json#/$defs/textContentBlock"
-          }
-        },
-        "division_of_work": {
-          "type": "array",
-          "items": {
-            "$ref": "../../common/schema/content-block.schema.json#/$defs/textContentBlock"
-          }
-        },
-        "suggested_grade": {
-          "type": "string"
-        },
-        "questions": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "question": {
-                "type": "array",
-                "items": {
-                  "$ref": "../../common/schema/content-block.schema.json#/$defs/textContentBlock"
-                }
-              },
-              "answer": {
-                "type": "array",
-                "items": {
-                  "$ref": "../../common/schema/content-block.schema.json#/$defs/textContentBlock"
-                }
-              }
-            },
-            "required": [
-              "question",
-              "answer"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "members": {
-          "type": "array",
-          "items": {
-            "type": "string"
           }
         },
         "final_grade": {
@@ -174,12 +110,6 @@
           "additionalProperties": false,
           "properties": {
             "comments": {
-              "$ref": "../../common/schema/writing-guidance.schema.json"
-            },
-            "division_of_work": {
-              "$ref": "../../common/schema/writing-guidance.schema.json"
-            },
-            "questions": {
               "$ref": "../../common/schema/writing-guidance.schema.json"
             }
           },

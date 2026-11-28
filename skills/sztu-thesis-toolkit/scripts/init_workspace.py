@@ -13,12 +13,10 @@ from pathlib import Path
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 ASSETS = SKILL_ROOT / "assets"
 WORKSPACE_ASSETS = ASSETS / "workspace"
-WORKSPACE_TOOLS = (
-    "check_env.py",
-    "render.py",
-    "check_delivery.py",
-    "check_profile.py",
-    "validate_fixtures.py",
+SKILL_SCRIPTS = SKILL_ROOT / "scripts"
+DEV_ONLY = {"init_workspace.py", "test_all.py"}
+WORKSPACE_TOOLS = tuple(
+    sorted(path.name for path in SKILL_SCRIPTS.glob("*.py") if path.name not in DEV_ONLY)
 )
 
 def fail(message: str) -> int:

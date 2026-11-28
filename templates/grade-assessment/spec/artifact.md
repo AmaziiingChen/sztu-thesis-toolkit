@@ -32,7 +32,7 @@ Word同步新行高与语义结构、末空段落的最小占位。最终Word/WP
 
 ## 可编辑写作提示契约
 
-`sections.editable_headings` 为可选boolean。true表示提示是comments（advisor/reviewer/grade）、division_of_work（advisor）或comments中的答辩intro（defense）的真实正文；不补入缺失提示。首个paragraph全文恰为对应region的label+value+suffix.text时只渲染一次，按官方黑体标题/宋体说明及字号排版；改写按共享正文样式，删除后正文从原提示顶部开始。表格、签名、日期、成员名单及基本信息标签保持固定。false或省略保留旧静态提示行为，旧defense comments继续不参与输出。富文本/列表语义保留，过量仍拒绝，不缩小字号或挤压签名。
+`sections.editable_headings` 为可选boolean。true表示提示是comments（advisor/reviewer/grade）、division_of_work（advisor）的真实正文；不补入缺失提示。首个paragraph全文恰为对应region的label+value+suffix.text时只渲染一次，按官方黑体标题/宋体说明及字号排版；改写按共享正文样式，删除后正文从原提示顶部开始。表格、签名、日期、成员名单及基本信息标签保持固定。false或省略保留旧静态提示行为，答辩记录没有 comments intro。富文本/列表语义保留，过量仍拒绝，不缩小字号或挤压签名。
 
 默认提示的来源格式识别还要求首段全部run没有bold/italic/super/sub用户marks；同字加样式属于用户编辑，按共享正文保留marks，不覆盖为静态格式。
 
@@ -40,7 +40,7 @@ Word同步新行高与语义结构、末空段落的最小占位。最终Word/WP
 
 ## v2：固定标题 / 可编辑提示 / 正文分离（当前契约）
 
-`sections.writing_guidance` 可选map只允许comments、division_of_work、questions，值是ParagraphInput或null；null、空字符串、空runs明确删除提示。缺map或活跃key保持旧static/v1调用。显式活跃key启用v2：对应固定label始终为官方黑体14pt常规字重、无首行/左缩进；colon/suffix按源字体14pt常规字重；只有提示可删。提示紧接label同段同行，任意修改仍按原宋体10.5和原段落行距/标点格式，保留用户bold/italic/script。原默认仅括号文字写进map（advisor/reviewer不含末colon）；defense用questions key保存原完整说明，源无独立黑体标题，保留源2.5字缩进。普通comments/division_of_work正文独立两字缩进，绝不识别或消费整段prompt文本；defense额外comments作为说明后的普通intro正文，questions再后。按guide实际度量调整正文起点/容量，原signature/date/member区域保持不变。旧v1识别仅用于没有对应guidance key的兼容调用。
+`sections.writing_guidance` 可选map只允许comments、division_of_work、questions，值是ParagraphInput或null；null、空字符串、空runs明确删除提示。缺map或活跃key保持旧static/v1调用。显式活跃key启用v2：对应固定label始终为官方黑体14pt常规字重、无首行/左缩进；colon/suffix按源字体14pt常规字重；只有提示可删。提示紧接label同段同行，任意修改仍按原宋体10.5和原段落行距/标点格式，保留用户bold/italic/script。原默认仅括号文字写进map（advisor/reviewer不含末colon）；defense用questions key保存原完整说明，源无独立黑体标题，保留源2.5字缩进。普通comments/division_of_work正文独立两字缩进，绝不识别或消费整段prompt文本；defense没有comments，questions直接接说明之后。按guide实际度量调整正文起点/容量，原signature/date/member区域保持不变。旧v1识别仅用于没有对应guidance key的兼容调用。
 
 ## 官方字重与指导标点
 

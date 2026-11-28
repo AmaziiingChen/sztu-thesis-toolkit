@@ -275,7 +275,7 @@ def _check_source(
             "（正常写作也可能出现；确认后可忽略）"
         )
 
-    if doc in ASSESSMENTS and not allow_blank_form:
+    if doc in {"advisor-review", "reviewer-review", "grade-assessment"} and not allow_blank_form:
         sections = data.get("sections") or {}
         if not sections.get("comments"):
             warnings.append(
@@ -352,7 +352,7 @@ def main() -> int:
     parser.add_argument(
         "--allow-blank-form",
         action="store_true",
-        help="四张单页表允许 comments 留空；只跳过该提示，不豁免其他错误",
+        help="带 comments 的三张单页表允许留空；只跳过该提示，不豁免其他错误",
     )
     parser.add_argument(
         "--strict-placeholders",

@@ -17,7 +17,7 @@
 - 修改 schema、fixture 或渲染器后，先运行 `python tools/validate_fixtures.py`。
 - 编译成功后运行 `python tools/check_delivery.py --doc <doc> --pdf <pdf> [--json <json>]`；它检查页数、单页表、文本层、占位词和 citation（默认读 PDF 旁同名 `.log`/`.blg`，可用 `--log` 指定），但不能证明内容正确。硬占位会失败，`待定`/`暂无` 等软提示只警告；只有 `--strict-placeholders` 才把软提示也当失败。
 - 多份文档共用同一人/题目时，可选运行 `python tools/check_profile.py --json <a.json> --json <b.json> [--thesis-info thesis/content/info.tex]`；它只报告 metadata 冲突，不合并、不改写 JSON。
-- 过程文档 JSON 顶层只能是 `schema_version`、`metadata`、`sections`；没有 `student`/`document`/`content` 分组。
+- 过程文档 JSON 顶层只能是 `schema_version`、`metadata`、`sections`；没有 `student`/`document`/`content` 分组。`work/*.json` 是源数据，会进版本控制；`work/<doc>/` 和 PDF 是生成物，已忽略。
 
 Windows 上如果 `python` 不可用，可把命令中的 `python` 换成 `py -3`。
 

@@ -15,13 +15,18 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install check dependencies
-        run: python -m pip install "jsonschema>=4.18" "referencing>=0.30"
+        run: python -m pip install "jsonschema>=4.18" "referencing>=0.30" "Pillow>=12.0"
       - name: Compile Python scripts
         run: python -m compileall -q skills/sztu-thesis-toolkit/scripts tools
+      - name: Check workspace tool classification
+        run: |
+          python -c "import sys; sys.path.insert(0, 'skills/sztu-thesis-toolkit/scripts'); import init_workspace as i; expected_workspace = {'check_env.py', 'render.py', 'check_delivery.py', 'check_profile.py', 'validate_fixtures.py'}; expected_dev = {'init_workspace.py', 'test_all.py'}; assert set(i.WORKSPACE_TOOLS) == expected_workspace, (sorted(i.WORKSPACE_TOOLS), sorted(expected_workspace)); assert set(i.DEV_ONLY) == expected_dev, (sorted(i.DEV_ONLY), sorted(expected_dev)); print(f'workspace tools={len(i.WORKSPACE_TOOLS)} dev-only={len(i.DEV_ONLY)}')"
       - name: Check generated skill assets
         run: python tools/sync_skill_assets.py --check
       - name: Validate fixtures and schemas
         run: python skills/sztu-thesis-toolkit/scripts/validate_fixtures.py
+      - name: Run contract tests
+        run: python -m unittest discover -s tests -p "test_*.py" -v
       - name: Check CLI help
         run: |
           python skills/sztu-thesis-toolkit/scripts/check_delivery.py --help

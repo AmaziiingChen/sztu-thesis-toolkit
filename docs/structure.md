@@ -39,9 +39,16 @@ skills/sztu-thesis-toolkit/          <cwd>/
 `skills/sztu-thesis-toolkit/assets/thesis/` 和 `assets/templates/` 由 `tools/sync_skill_assets.py` 生成：它复制根目录源文件，再叠加 `tools/skill-overlays/` 中有意改写的文件。
 
 ```powershell
+# 仅当改动落在 overlay 覆盖的文件，且 overlay 已同步更新时：
+python tools/sync_skill_assets.py --refresh-bases
 python tools/sync_skill_assets.py --write
 python tools/sync_skill_assets.py --check
 ```
+
+`tools/skill-overlays.bases.json` 记录每个 overlay 创建时的源文件哈希。源文件改了而
+overlay 没改时，`--check` 会失败；确认 overlay 已同步后运行
+`python tools/sync_skill_assets.py --refresh-bases` 再 `--write`。基线过期时 `--write`
+拒绝生成，避免用旧 overlay 覆盖新源文件。
 
 发布前应检查：
 

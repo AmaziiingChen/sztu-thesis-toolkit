@@ -1,0 +1,12 @@
+{
+  "templates/advisor-review/spec/artifact.md": "4078ca5957986068f9e4ab8622555bcc9302cebc568e714e1fa802c54983da3d",
+  "templates/defense-record/spec/artifact.md": "26297b6c0fb90c566fd6854af0319b8955ca1f82ff5adbed26fcdc9459537119",
+  "templates/grade-assessment/spec/artifact.md": "2168152e96303f378aa941f5fa066dfa717bd8471e55a439ad5d3efd375eaff0",
+  "templates/midterm/spec/artifact.md": "99fffb17dd46249f53d44a451fcf53e8def591c2eeb1162aa1b25627e48073e8",
+  "templates/proposal/spec/artifact.md": "ebb517997a4b10b82d907bc9ebd0323a9cadc8701a359a3add9840db752f812c",
+  "templates/reviewer-review/spec/artifact.md": "ff6ef7b7912a4a96d46824eda3220004f429612978ef29defba068c45e93fbfa",
+  "templates/task-book/spec/artifact.md": "ade6e1b6622353fccdd2565102052a673c69ef1a44bad090ba709557f0bff340",
+  "thesis/docs/artifact.md": "ea4a18232e981c433faf8958076606e0736b4ef692518b3d9353082360edba84",
+  "thesis/docs/font-discovery.md": "eaa851dbf6a1e85f1d26b4c9cada0b3d34d5bac5e28696799949a76592fc7c14",
+  "thesis/scripts/check_fonts.py": "20182887d72a2d4ea73a63a4a8a8694eccdd507c4425e74a69dea8fd83f0af0c"
+}

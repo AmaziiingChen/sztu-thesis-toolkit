@@ -24,7 +24,7 @@
 
 ```json
 {
-  "schema_version": "0.2",
+  "schema_version": "<按上表：0.1 或 0.2>",
   "metadata": {},
   "sections": {}
 }
@@ -95,21 +95,18 @@
 }
 ```
 
-其余三张单页表（`reviewer-review`、`defense-record`、`grade-assessment`）使用同一套字段：
+指导教师、评阅、成绩三张表共用 `title`、`student_name`、`student_id`、`college`、`major`；答辩记录没有 `college`，共用 `title`、`student_name`、`student_id`、`major`。其余字段按表区分；写了本表不渲染的字段，渲染器会报 `metadata contains fields not used by <doc>` 或 `sections contains fields not used by <doc>`，不会静默丢弃。
 
-| `sections` 键 | 类型 | 说明 |
+| 文档 | 额外 `metadata` 字段 | `sections` 字段 |
 | --- | --- | --- |
-| `comments` | 文本块数组 | 评语/答辩记录；默认空数组，留白给教师手写 |
-| `division_of_work` | 文本块数组 | 分工情况 |
-| `suggested_grade` | 字符串 | 建议成绩，如 `89.5` |
-| `questions` | 数组 | 每项 `{question: [文本块], answer: [文本块]}` |
-| `members` | 字符串数组 | 答辩小组成员 |
-| `final_grade` | 字符串 | 最终成绩；可空，非负十进制 |
-| `date` | 字符串 | `YYYY-MM-DD`；可空，留手写位 |
-| `editable_headings` | 布尔 | 是否允许 Agent 改写提示语 |
-| `writing_guidance` | 对象 | 显式提示段落；一般不要动 |
+| `advisor-review` | `advisor`、`advisor_title` | `comments`、`division_of_work`、`suggested_grade`、`date` |
+| `reviewer-review` | `reviewer`、`reviewer_title` | `comments`、`suggested_grade`、`date` |
+| `defense-record` | `advisor`、`advisor_title`、`defense_time`、`defense_location`、`recorder`、`leader` | `questions`、`members`、`date` |
+| `grade-assessment` | 无 | `comments`、`final_grade`、`date` |
 
-`date` 和 `final_grade` 允许空字符串；不知道就留空。`待定`、`暂无` 现在只触发软提示，但留空更干净；`填写姓名`、示例姓名/学号等硬占位仍会被门禁拒绝。
+`sections` 都可以省略，省略时渲染器补空值。有评语栏的表，`comments` 默认空数组，留白给教师手写。`date` 允许空字符串，留手写位；`final_grade` 只在成绩评定表中出现，可空，非负十进制。`editable_headings` 只在前三张有 `comments` 栏的表接受；答辩记录没有 `editable_headings` 提示，不接受该字段，只有 `writing_guidance.questions`。`writing_guidance` 四张表都接受，键按表收窄：指导老师表为 `comments`/`division_of_work`，评阅表与成绩表为 `comments`，答辩记录只有 `questions`。
+
+`待定`、`暂无` 只触发软提示；交付版留空更干净。`填写姓名`、示例姓名/学号等硬占位会被门禁拒绝。
 
 ## 任务书与中期检查的字段
 
@@ -153,7 +150,7 @@
 
 ## 生成与渲染
 
-把用户文字转成 JSON，写到 `work/<doc>.json`。保留用户明确给出的姓名、学号、题目、学院、专业、日期；用户没给的信息留空（空字符串或空数组），不要编造。“待确认”“待定”“暂无”只触发软提示，但交付版仍应尽量留空；硬占位（`填写姓名`、示例姓名/学号等）会直接失败。
+把用户文字转成 JSON，写到 `work/<doc>.json`。`work/*.json` 是源数据，会进版本控制；`work/<doc>/` 和 PDF 是生成物，已被忽略。保留用户明确给出的姓名、学号、题目、学院、专业、日期；用户没给的信息留空（空字符串或空数组），不要编造。“待确认”“待定”“暂无”只触发软提示，但交付版仍应尽量留空；硬占位（`填写姓名`、示例姓名/学号等）会直接失败。
 
 在项目根目录：
 
@@ -183,9 +180,9 @@ python tools/check_delivery.py --doc <doc> --pdf work\<doc>\main.pdf --json work
 - 不缩字号；
 - 不改 `templates/<doc>/spec/layout.json`、`templates/common/` 或渲染器。
 
-渲染器会在写 TeX 之前用真实字体宽度做预检，以 `SINGLE_PAGE_OVERFLOW` 失败；不是编译完才发现。应以该错误为准；本机在默认字体、字号和列宽下实测“学院 + 专业”合计 18 个汉字可通过、19 个触发溢出，换字体或改版式后这个数字不保证成立。超长时先缩短字段，不要缩字号。缺少 `pdfinfo` 时会直接报错，不会把未验证的 PDF 当成功。
+渲染器会在写 TeX 之前用真实字体宽度做预检，以 `SINGLE_PAGE_OVERFLOW` 失败；不是编译完才发现。应以该错误为准；本机在默认字体、字号和列宽下实测含学院栏的三张表“学院 + 专业”合计 18 个汉字可通过、19 个触发溢出，换字体或改版式后这个数字不保证成立。超长时先缩短字段，不要缩字号。缺少 `pdfinfo` 时会直接报错，不会把未验证的 PDF 当成功。
 
-有意的空白表（`comments` 留空、打印后手写）不算错误；交付门禁会给出一条“comments 为空”的提示。加 `--allow-blank-form` 只跳过这条提示，其他错误照常失败；不要为了绕过提示在 `comments` 里写“待确认”之类的占位文字。
+有意的空白表（`comments` 留空、打印后手写）不算错误；交付门禁会给出一条“comments 为空”的提示。加 `--allow-blank-form` 只跳过这条提示，其他错误照常失败；答辩记录没有 `comments` 栏，不会出现这条提示。不要为了绕过提示在 `comments` 里写“待确认”之类的占位文字。
 
 ## 不要做的事
 

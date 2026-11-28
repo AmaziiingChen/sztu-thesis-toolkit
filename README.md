@@ -50,6 +50,7 @@ sztu-thesis-toolkit/
 ├─ thesis/                       # 开发源：论文工程
 ├─ templates/                    # 开发源：common + 7 套过程文档
 ├─ docs/                         # 仓库级说明
+├─ tests/                        # 契约回归测试（stdlib unittest）
 ├─ tools/                        # 维护脚本：资产同步、overlay
 ├─ .github/workflows/            # 静态 CI（不跑 LaTeX）
 └─ skills/
@@ -70,14 +71,19 @@ sztu-thesis-toolkit/
          └─ workspace/           # 工作区 AGENTS.md / README / .gitignore 等
 ```
 
-`skills/sztu-thesis-toolkit/assets/` 由 `tools/sync_skill_assets.py` 生成，不是手工快照。修改根目录 `thesis/` 或 `templates/` 后：
+`skills/sztu-thesis-toolkit/assets/thesis/` 和 `assets/templates/` 由 `tools/sync_skill_assets.py` 生成，不是手工快照；`assets/workspace/` 是固定的工作区文件。修改根目录 `thesis/` 或 `templates/` 后：
 
 ```powershell
+# 仅当改动落在 overlay 覆盖的文件，且 overlay 已同步更新时：
+python tools/sync_skill_assets.py --refresh-bases
 python tools/sync_skill_assets.py --write
 python tools/sync_skill_assets.py --check
 ```
 
 有意改写（分发版路径、交付范围声明等）放在 `tools/skill-overlays/`，不要直接改 `assets/`。
+每个 overlay 基于源文件的哈希记录在 `tools/skill-overlays.bases.json`；源文件改动
+而 overlay 未更新时，`--check` 会报告“overlay 基线过期”。基线过期时 `--write`
+会拒绝覆盖，避免用旧 overlay 生成新资产。
 
 ## 使用 skill
 
@@ -118,8 +124,11 @@ python -m pip install -r requirements.txt
 python skills/sztu-thesis-toolkit/scripts/check_env.py
 python skills/sztu-thesis-toolkit/scripts/render.py --doc thesis
 python skills/sztu-thesis-toolkit/scripts/validate_fixtures.py
+python -m unittest discover -s tests -p "test_*.py" -v
 python tools/sync_skill_assets.py --check
 ```
+
+`tests/` 是仓库级契约测试，检查四张评审表只接受各自字段；它不随 skill 复制到用户工作区。`validate_fixtures.py` 校验 fixture 是否符合 schema，`sync_skill_assets.py --check` 校验分发资产与开发源、overlay 基线是否一致。
 
 Windows 上如果 `python` 不可用，可换成 `py -3`；venv/conda 中请确认装包和运行使用同一个解释器。
 
@@ -129,7 +138,7 @@ Windows 上如果 `python` 不可用，可换成 `py -3`；venv/conda 中请确�
 python skills/sztu-thesis-toolkit/scripts/test_all.py
 ```
 
-它会在临时目录初始化工作区、跑环境检查和 fixture 校验、编译 8 类文档；成功自动删除临时目录，失败保留并打印路径。它只用于仓库开发和本地验收，`init_workspace.py` 不会把它复制进用户工作区。GitHub Actions 只跑脚本编译、schema/fixture 和资产一致性，不跑 LaTeX——商业字体不能随仓库分发。
+它会在临时目录初始化工作区、跑环境检查和 fixture 校验、编译 8 类文档；成功自动删除临时目录，失败保留并打印路径。它只用于仓库开发和本地验收，`init_workspace.py` 不会把它复制进用户工作区。GitHub Actions 跑脚本编译、工具分类检查、CLI/渲染器 `--help` 快速验证、schema/fixture 和资产一致性，不跑 LaTeX——商业字体不能随仓库分发。
 
 ## 字体
 

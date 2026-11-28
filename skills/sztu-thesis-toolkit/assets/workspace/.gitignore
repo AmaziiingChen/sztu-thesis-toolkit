@@ -1,6 +1,7 @@
 # 生成物
 tmp/
-work/
+work/*
+!work/*.json
 sztu-e2e-*/
 sztuthesis_main.pdf
 main.pdf

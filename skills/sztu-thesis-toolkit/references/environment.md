@@ -103,7 +103,7 @@ python tools/check_delivery.py --doc thesis --pdf thesis/sztuthesis_main.pdf
 python tools/check_delivery.py --doc <doc> --pdf work\<doc>\main.pdf --json work\<doc>.json
 ```
 
-它检查 PDF 存在、页数（所有文档都需要 `pdfinfo`）、四张单页表是否 1 页、文本层（需要 `pdftotext`）、源数据/schema、封面占位词和 citation。citation 默认读 PDF 旁同名 `.log`/`.blg`，只拦未定义 key/BibTeX 缺失条目；日志在别处时加 `--log <path>`。四张单页表如果是有意留白手写，加 `--allow-blank-form`；它只跳过 `comments` 空白提示，不改变其他错误。占位词默认分两档：封面/示例数据等硬占位失败，`待定`/`暂无`/`待确认` 等只提示；`--strict-placeholders` 可把软提示也升级为失败。多份文档可选用 `check_profile.py` 查公共 metadata 冲突。它不能证明内容正确；通过后仍要目检 150 DPI 中文页。
+它检查 PDF 存在、页数（所有文档都需要 `pdfinfo`）、四张单页表是否 1 页、文本层（需要 `pdftotext`）、源数据/schema、封面占位词和 citation。citation 默认读 PDF 旁同名 `.log`/`.blg`，只拦未定义 key/BibTeX 缺失条目；日志在别处时加 `--log <path>`。带 `comments` 栏的三张单页表如果是有意留白手写，加 `--allow-blank-form`；它只跳过 `comments` 空白提示，不改变其他错误。答辩记录没有 `comments` 栏。占位词默认分两档：封面/示例数据等硬占位失败，`待定`/`暂无`/`待确认` 等只提示；`--strict-placeholders` 可把软提示也升级为失败。多份文档可选用 `check_profile.py` 查公共 metadata 冲突。它不能证明内容正确；通过后仍要目检 150 DPI 中文页。
 
 ## 目录
 

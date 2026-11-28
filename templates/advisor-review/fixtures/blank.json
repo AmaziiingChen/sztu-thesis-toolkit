@@ -7,21 +7,12 @@
     "major": "测试专业",
     "advisor": "",
     "advisor_title": "",
-    "reviewer": "",
-    "reviewer_title": "",
-    "defense_time": "",
-    "defense_location": "",
-    "recorder": "",
-    "leader": "",
     "title": "测试论文题目"
   },
   "sections": {
     "comments": [],
     "division_of_work": [],
     "suggested_grade": "",
-    "questions": [],
-    "members": [],
-    "final_grade": "",
     "date": ""
   }
 }

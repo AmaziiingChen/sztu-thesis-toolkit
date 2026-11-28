@@ -64,7 +64,7 @@ sztu-thesis-toolkit/
 ├─ docs/                         # 仓库级说明
 ├─ tests/                        # 契约回归测试（stdlib unittest）
 ├─ tools/                        # 维护脚本：资产同步、overlay
-├─ .github/workflows/            # 静态 CI（不跑 LaTeX）
+├─ .github/workflows/            # 静态 CI
 └─ skills/
    └─ sztu-thesis-toolkit/       # 可分发的只读 skill
       ├─ SKILL.md                # 用户侧 Agent 入口
@@ -150,7 +150,7 @@ Windows 上请确认装包和运行脚本使用同一个 Python 解释器；如�
 python skills/sztu-thesis-toolkit/scripts/test_all.py
 ```
 
-它会在临时目录初始化工作区、跑环境检查和 fixture 校验、编译 8 类文档；成功自动删除临时目录，失败保留并打印路径。它只用于仓库开发和本地验收，`init_workspace.py` 不会把它复制进用户工作区。GitHub Actions 跑脚本编译、工具分类检查、CLI/渲染器 `--help` 快速验证、schema/fixture 和资产一致性，不跑 LaTeX——商业字体不能随仓库分发。
+它会在临时目录初始化工作区、跑环境检查和 fixture 校验、编译 8 类文档；成功自动删除临时目录，失败保留并打印路径。它只用于仓库开发和本地验收，`init_workspace.py` 不会把它复制进用户工作区。GitHub Actions 跑脚本编译、工具分类检查、CLI/渲染器 `--help` 快速验证、schema/fixture 和资产一致性；8 类文档的完整编译在本地执行。
 
 ## 字体
 
@@ -164,14 +164,9 @@ python thesis/scripts/check_fonts.py --font-dir "C:\你的字体文件夹"
 
 成功后会把目录记到 `thesis/sztu-fonts.local.json`，7 套过程文档也会读取；也可以把合法字体放到工作区根目录的 `fonts.local/`。字体会被 XeLaTeX 逐个试加载，缺字体时模板停止编译，不会自动替换。商业字体不随仓库分发。
 
-## 验证边界
+## 检查范围
 
-- `check_delivery.py` 只覆盖页数、单页表、文本层、占位词和 citation 定义完整性，不证明内容正确；citation 只拦未定义 key/BibTeX 缺失条目，不检查 GB/T 7714 格式；
-- 占位词分硬/软两档：硬占位失败，`待定`/`暂无`/`待确认` 等只提示；只有 `--strict-placeholders` 才把软提示也当失败；
-- `check_profile.py` 只比较各方都有的 metadata 字段，不合并、不改写 JSON，也不证明内容正确；
-- 自动检查只覆盖编译、页数、文本提取和字体可加载；
-- `pdftotext` 能提取中文不等于字形正确，至少目检 1 页中文密集内容（150 DPI）；
-- 学校/导师的最终验收不由本工具完成。
+自动检查覆盖编译、页数、文本层、占位词、citation 定义和跨文档 metadata 冲突；内容正确性、GB/T 7714 格式和学校验收仍需人工确认。至少目检 1 页 150 DPI 中文密集页。
 
 ## 许可
 

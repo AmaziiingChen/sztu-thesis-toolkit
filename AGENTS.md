@@ -6,8 +6,8 @@
 ## 仓库结构
 
 - `skills/sztu-thesis-toolkit/`：唯一实现，含 `SKILL.md`、`references/`、`scripts/` 和 `assets/`。仓库开发和用户分发都使用这一份脚本。
-- `.agents/skills/sztu-thesis-toolkit/`：仅用于发现的指针，没有脚本或 references 副本；不要在这里再放实现。
-- `skills/sztu-thesis-toolkit/` 不是工作区，不要在这里写论文、生成 PDF 或运行编译。根目录是开发源。修改 `thesis/` 或 `templates/` 后：若改动落在 overlay 覆盖的文件，先同步更新 overlay 并运行 `python tools/sync_skill_assets.py --refresh-bases`；再运行 `--write` 生成 `assets/`，最后 `--check` 复验。
+- `.agents/skills/sztu-thesis-toolkit/`：仅用于发现的指针，只有 `SKILL.md`；实现只在 `skills/sztu-thesis-toolkit/`。
+- `skills/sztu-thesis-toolkit/` 只放实现；用户安装后由 `scripts/init_workspace.py` 在当前工作目录创建工作区。修改 `thesis/` 或 `templates/` 后：若改动落在 overlay 覆盖的文件，先同步更新 overlay 并运行 `python tools/sync_skill_assets.py --refresh-bases`；再运行 `--write` 生成 `assets/`，最后 `--check` 复验。
 - `thesis/`：论文工作目录。学生和 Agent 只改 `content/`、`thesis-references.bib` 和 `images/`。
 - `templates/`：7 套过程文档的 LaTeX 管线，输入 JSON，输出 PDF。
 - `docs/`：仓库级说明；论文相关说明在 `thesis/docs/`。
@@ -22,7 +22,6 @@
 
 ## 任务边界
 
-- `skills/sztu-thesis-toolkit/` 只读：用户安装后，由 `scripts/init_workspace.py` 在用户当前工作目录创建工作区；不要把 skill 目录当工作区。
 - 用户提供正文、数据、图片和文献；不要编造实验、数据、作者、文献、DOI、签名、成绩或导师意见。
 - 缺少信息时先完成有依据的部分，再集中列出待确认项。
 - 不把示例正文、公式或文献当成用户的实际研究。

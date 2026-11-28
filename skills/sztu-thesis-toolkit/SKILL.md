@@ -86,7 +86,7 @@ python tools/render.py --doc <doc> --data work\<doc>.json --out work\<doc> --ove
 
 6. 检查输出 `main.pdf` 的页数和字段。
 
-评审表、答辩记录、成绩评定表必须单页；溢出时缩短内容，不要缩字号，也不要改 `spec/layout.json`。有 `comments` 栏的评审表与成绩表默认空数组，留白给教师手写；答辩记录没有 `comments` 栏。
+评审表、答辩记录、成绩评定表必须单页；溢出时缩短内容，不要缩字号，也不要改 `spec/layout.json`。有 `comments` 栏的评审表与成绩表默认空数组，留白给教师手写。
 
 ## 六、中文与交付检查
 

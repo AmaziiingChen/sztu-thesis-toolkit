@@ -180,9 +180,9 @@ python tools/check_delivery.py --doc <doc> --pdf work\<doc>\main.pdf --json work
 - 不缩字号；
 - 不改 `templates/<doc>/spec/layout.json`、`templates/common/` 或渲染器。
 
-渲染器会在写 TeX 之前用真实字体宽度做预检，以 `SINGLE_PAGE_OVERFLOW` 失败；不是编译完才发现。应以该错误为准；本机在默认字体、字号和列宽下实测含学院栏的三张表“学院 + 专业”合计 18 个汉字可通过、19 个触发溢出，换字体或改版式后这个数字不保证成立。超长时先缩短字段，不要缩字号。缺少 `pdfinfo` 时会直接报错，不会把未验证的 PDF 当成功。
+渲染器会在写 TeX 之前用真实字体宽度做预检，以 `SINGLE_PAGE_OVERFLOW` 失败。应以该错误为准；本机在默认字体、字号和列宽下实测含学院栏的三张表“学院 + 专业”合计 18 个汉字可通过、19 个触发溢出，换字体或改版式后这个数字不保证成立。超长时先缩短字段，不要缩字号。缺少 `pdfinfo` 时会直接报错，不会把未验证的 PDF 当成功。
 
-有意的空白表（`comments` 留空、打印后手写）不算错误；交付门禁会给出一条“comments 为空”的提示。加 `--allow-blank-form` 只跳过这条提示，其他错误照常失败；答辩记录没有 `comments` 栏，不会出现这条提示。不要为了绕过提示在 `comments` 里写“待确认”之类的占位文字。
+有意的空白表（`comments` 留空、打印后手写）不算错误；交付门禁会给出一条“comments 为空”的提示。加 `--allow-blank-form` 只跳过这条提示，其他错误照常失败；答辩记录没有 `comments` 栏，不会出现这条提示。
 
 ## 不要做的事
 

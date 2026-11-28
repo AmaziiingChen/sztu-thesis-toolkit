@@ -108,6 +108,11 @@ class AssessmentContractTest(unittest.TestCase):
     def test_defense_fixtures_preflight(self):
         fixtures = sorted((ROOT / 'templates' / 'defense-record' / 'fixtures').glob('*.json'))
         self.assertEqual(len(fixtures), 18)
+        normal = validate_data(json.loads((ROOT / 'templates' / 'defense-record' / 'fixtures' / 'normal.json').read_text(encoding='utf-8')), 'defense-record')
+        try:
+            preflight(normal, 'defense-record')
+        except FileNotFoundError as error:
+            self.skipTest(f'official fonts unavailable: {error}')
         expected_overflow = {'overflow.json', 'overflow-body.json'}
         raised_overflow = set()
         for path in fixtures:
@@ -115,8 +120,6 @@ class AssessmentContractTest(unittest.TestCase):
                 data = validate_data(json.loads(path.read_text(encoding='utf-8')), 'defense-record')
                 try:
                     preflight(data, 'defense-record')
-                except FileNotFoundError as error:
-                    self.skipTest(f'official fonts unavailable: {error}')
                 except ContentDataError as error:
                     if path.name not in expected_overflow or 'SINGLE_PAGE_OVERFLOW' not in str(error):
                         raise

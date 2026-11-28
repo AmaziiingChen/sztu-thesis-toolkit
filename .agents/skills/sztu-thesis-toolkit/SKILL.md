@@ -1,6 +1,8 @@
 ---
 name: sztu-thesis-toolkit-dev
 description: 仓库维护入口。实际排版 skill 在 skills/sztu-thesis-toolkit；本目录只是发现指针，不包含脚本或 references 副本。
+metadata:
+  internal: true
 ---
 
 # SZTU 论文工具包（仓库维护入口）

@@ -17,6 +17,24 @@
 
 主要面向中文 Windows；模板和脚本不绑定某个 Agent。
 
+## 一分钟安装
+
+把下面这段话完整发给你的 Agent：
+
+```text
+https://github.com/AmaziiingChen/sztu-thesis-toolkit
+
+帮我安装这个仓库里的 skills/sztu-thesis-toolkit Skill。
+```
+
+也可以直接运行：
+
+```powershell
+npx --yes skills add AmaziiingChen/sztu-thesis-toolkit --skill sztu-thesis-toolkit --agent '*' -g --copy -y
+```
+
+安装后用 `npx skills list -g` 确认列表里有 `sztu-thesis-toolkit`，再重新加载 Skill。
+
 ## 两种使用方式
 
 ### 1. 作为 skill 安装（普通用户）

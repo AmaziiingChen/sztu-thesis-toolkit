@@ -44,8 +44,8 @@ def validate_data(raw,kind):
     layout(kind)
     if not isinstance(raw,dict) or set(raw)-{'schema_version','metadata','sections'} or raw.get('schema_version')!='0.1' or 'metadata' not in raw: raise DataError('assessment data must contain schema_version 0.1 and metadata; sections is optional')
     m=raw['metadata'];s=raw.get('sections') or {}
-    if not isinstance(m,dict) or set(m)-set(METADATA_FIELDS): raise DataError('metadata contains unknown fields')
-    if not isinstance(s,dict) or set(s)-{'editable_headings','writing_guidance'}-set(SECTION_FIELDS): raise DataError('sections contains unknown fields')
+    if not isinstance(m,dict) or set(m)-set(METADATA_FIELDS): raise DataError(f'metadata contains unknown fields: {sorted(set(m)-set(METADATA_FIELDS))}')
+    if not isinstance(s,dict) or set(s)-{'editable_headings','writing_guidance'}-set(SECTION_FIELDS): raise DataError(f'sections contains unknown fields: {sorted(set(s)-{"editable_headings","writing_guidance"}-set(SECTION_FIELDS))}')
     defaults={'comments':[],'division_of_work':[],'suggested_grade':'','questions':[],'members':[],'final_grade':'','date':''}
     s={**{key:defaults[key] for key in SECTION_FIELDS},**s}
     if 'editable_headings' in s and type(s['editable_headings']) is not bool:raise DataError('sections.editable_headings must be a boolean')

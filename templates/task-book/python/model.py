@@ -1,4 +1,4 @@
-"""Validate and normalize the shared Word/LaTeX task-book input."""
+"""Validate and normalize the task-book LaTeX input."""
 
 from __future__ import annotations
 

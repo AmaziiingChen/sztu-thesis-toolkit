@@ -1,8 +1,10 @@
 # 生成物
 tmp/
 work/
+sztu-e2e-*/
 sztuthesis_main.pdf
 main.pdf
+main.previous.pdf
 *.aux
 *.bbl
 *.blg
@@ -27,4 +29,5 @@ fonts.local/
 # Python
 __pycache__/
 *.pyc
+.pytest_cache/
 .venv/

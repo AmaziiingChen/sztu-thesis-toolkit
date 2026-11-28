@@ -1,13 +1,13 @@
 # SZTU 论文与过程文档工具包
 
-把深圳技术大学本科毕业论文和 7 套过程文档的 LaTeX 模板，做成一个可交给 Agent 使用的工程：
+把深圳技术大学本科毕业论文和 7 套过程文档的 LaTeX 模板，做成一个可交给 Agent 使用的工具包：
 
 - 用户提供正文/数据；
-- Agent 按 Skill 的指引填进模板；
-- 运行一条命令；
-- 得到编译好的 PDF。
+- Agent 按 skill 的流程填进模板；
+- 运行命令编译；
+- 得到 PDF。
 
-**只做 LaTeX → PDF，不生成 Word。** 主要面向中文 Windows。
+**只做 LaTeX → PDF，不生成 Word。** 主要面向中文 Windows，但模板和脚本本身不绑定某个 Agent。
 
 覆盖 8 种文档：
 
@@ -22,7 +22,22 @@
 | 答辩记录 | JSON | 单页 `main.pdf` |
 | 成绩评定表 | JSON | 单页 `main.pdf` |
 
-## 目录结构
+## 两种使用方式
+
+### 1. 作为 skill 安装（普通用户）
+
+`skills/sztu-thesis-toolkit/` 是一个**只读 skill**，不是论文工作区。它包含流程、脚本和模板资产；用户把它放进自己使用的 Agent 的 skills 目录，然后在对话里让 Agent 在当前工作目录初始化项目。
+
+- 不同 Agent 的 skills 目录不同，按该 Agent 的文档放置；
+- skill 目录不要用来写论文，不要在里面编译；
+- 首次使用时，Agent 会在用户当前工作目录（Agent 产品为对话创建的 workspace）运行 `init_workspace.py`，把 `thesis/`、`templates/`、`tools/` 复制过去；
+- 之后所有编辑、编译和 PDF 都在用户工作区，不在 skill 目录。
+
+### 2. 作为开发源（维护者）
+
+克隆整个仓库用于修改模板、schema 或脚本。根目录的 `thesis/`、`templates/` 是开发源；`skills/sztu-thesis-toolkit/` 是唯一实现。`.agents/skills/sztu-thesis-toolkit/` 只是发现指针，不包含脚本副本。
+
+## 仓库结构
 
 ```text
 sztu-thesis-toolkit/
@@ -30,91 +45,108 @@ sztu-thesis-toolkit/
 ├─ README.md
 ├─ LICENSE / NOTICE.md / requirements.txt / .gitignore
 ├─ .agents/
-│  └─ skills/
-│     └─ sztu-thesis-toolkit/
-│        ├─ SKILL.md             # Agent 从这里开始
-│        ├─ references/          # 论文、过程文档、环境、排错
-│        └─ scripts/
-│           ├─ check_env.py
-│           ├─ check_delivery.py
-│           ├─ check_profile.py  # 可选：跨文档 metadata 一致性
-│           ├─ render.py
-│           └─ validate_fixtures.py
-├─ thesis/                       # 论文工作目录
-│  ├─ SZTUthesis.cls / sztuthesis_main.tex / gbt7714*
-│  ├─ content/ images/ scripts/ .vscode/
-│  ├─ docs/                      # 版式、字体、包清单
-│  └─ 写作与排版.md
-├─ templates/                    # common + 7 套过程文档
-└─ docs/                         # 仓库级说明
+│  └─ skills/sztu-thesis-toolkit/
+│     └─ SKILL.md                # 仅发现指针，指向 skills/ 下的唯一实现
+├─ thesis/                       # 开发源：论文工程
+├─ templates/                    # 开发源：common + 7 套过程文档
+├─ docs/                         # 仓库级说明
+├─ tools/                        # 维护脚本：资产同步、overlay
+├─ .github/workflows/            # 静态 CI（不跑 LaTeX）
+└─ skills/
+   └─ sztu-thesis-toolkit/       # 可分发的只读 skill
+      ├─ SKILL.md                # 用户侧 Agent 入口
+      ├─ references/
+      ├─ scripts/
+      │  ├─ init_workspace.py    # 在当前项目目录初始化
+      │  ├─ check_env.py
+      │  ├─ render.py
+      │  ├─ check_delivery.py
+      │  ├─ check_profile.py
+      │  ├─ test_all.py          # 本地 8 类文档端到端
+      │  └─ validate_fixtures.py
+      └─ assets/
+         ├─ thesis/              # 复制到工作区的论文模板
+         ├─ templates/           # 复制到工作区的过程文档模板
+         └─ workspace/           # 工作区 AGENTS.md / README / .gitignore 等
 ```
 
-## 快速开始
-
-需要：
-
-- Python 3.10+
-- TeX Live（`xelatex`、`bibtex`、`kpsewhich`、`pdfinfo`，推荐 `latexmk`）
-- 论文：宋体、黑体、楷体、华文中宋、Times New Roman
-- 任务书：另需华文行楷；中期检查：另需方正小标宋简体
-- Python 包：`python-docx`、`Pillow`、`jsonschema`
-
-在仓库根目录运行：
+`skills/sztu-thesis-toolkit/assets/` 由 `tools/sync_skill_assets.py` 生成，不是手工快照。修改根目录 `thesis/` 或 `templates/` 后：
 
 ```powershell
-py -3 -m pip install -r requirements.txt
-py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_env.py
-py -3 .agents/skills/sztu-thesis-toolkit/scripts/validate_fixtures.py
+python tools/sync_skill_assets.py --write
+python tools/sync_skill_assets.py --check
 ```
 
-`py -3` 是 Windows 的 Python Launcher（启动器）写法；在 venv/conda 里请改用 `python`，否则可能装包和运行不是同一个解释器。
+有意改写（分发版路径、交付范围声明等）放在 `tools/skill-overlays/`，不要直接改 `assets/`。
 
-环境检查通过后：
+## 使用 skill
+
+把 `skills/sztu-thesis-toolkit/` 放进 Agent 的 skills 目录后，在对话中：
+
+1. 在当前项目目录运行初始化。如果还没有 `thesis/`、`templates/`、`AGENTS.md`：
+
+   ```powershell
+   python "<skill-dir>/scripts/init_workspace.py"
+   ```
+
+   `<skill-dir>` 是 `SKILL.md` 所在目录。
+
+2. 初始化后，所有命令在 cwd 运行：
+
+   ```powershell
+   python tools/check_env.py
+   python tools/render.py --doc thesis
+   ```
+
+3. 过程文档：
+
+   ```powershell
+   python tools/render.py --doc proposal --data work\proposal.json --out work\proposal --overwrite
+   python tools/check_delivery.py --doc proposal --pdf work\proposal\main.pdf --json work\proposal.json
+   ```
+
+初始化只补齐缺少的文件，已有 `README.md` 等会保留，不会覆盖。skill 更新不会自动改写已有工作区；需要新模板时重新运行初始化或手动比对。
+
+`SKILL.md` 里有完整的论文/过程文档流程、字段约定、交付门禁和中文检查命令。`references/` 是展开说明。
+
+## 开发源命令
+
+在仓库根目录运行（用于维护模板和脚本）：
 
 ```powershell
-# 论文（编辑 thesis/content/ 之后）
-py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc thesis
-
-# 开题报告（示例数据）
-py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc proposal --data templates\proposal\fixtures\normal.json --out work\proposal --overwrite
-
-# 指导教师评审表（单页）
-py -3 .agents/skills/sztu-thesis-toolkit/scripts/render.py --doc advisor-review --data templates\advisor-review\fixtures\normal.json --out work\advisor-review --overwrite
-
-# 交付门禁：检查页数、占位词、JSON schema、citation（用你自己的 work\<doc>.json，不要用 normal.json）
-py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_delivery.py --doc <doc> --pdf work\<doc>\main.pdf --json work\<doc>.json
-
-# 可选：检查多份文档的公共 metadata 是否一致（不改任何 JSON）
-py -3 .agents/skills/sztu-thesis-toolkit/scripts/check_profile.py --json work\<doc>.json --json work\<other>.json
+python -m pip install -r requirements.txt
+python skills/sztu-thesis-toolkit/scripts/check_env.py
+python skills/sztu-thesis-toolkit/scripts/render.py --doc thesis
+python skills/sztu-thesis-toolkit/scripts/validate_fixtures.py
+python tools/sync_skill_assets.py --check
 ```
 
-`--doc` 可选：`thesis`、`proposal`、`task-book`、`midterm`、`advisor-review`、`reviewer-review`、`defense-record`、`grade-assessment`。
+Windows 上如果 `python` 不可用，可换成 `py -3`；venv/conda 中请确认装包和运行使用同一个解释器。
 
-## 给 Agent 用
+本地端到端（8 类文档，需要商业字体和 TeX Live）：
 
-1. 读 `AGENTS.md`；
-2. 读 `.agents/skills/sztu-thesis-toolkit/SKILL.md`；
-3. 按文档类型选择 `references/` 中的对应说明；
-4. 论文改 `thesis/content/`，过程文档按 `templates/<doc>/schema/` 生成 JSON；顶层只能是 `schema_version`/`metadata`/`sections`；
-5. 用 `scripts/render.py` 编译，跑 `scripts/check_delivery.py` 检查页数/单页表/占位词/citation，再目检中文；改 schema/fixture 后先跑 `validate_fixtures.py`；多份文档可选用 `check_profile.py` 查 metadata 冲突。
+```powershell
+python skills/sztu-thesis-toolkit/scripts/test_all.py
+```
+
+它会在临时目录初始化工作区、跑环境检查和 fixture 校验、编译 8 类文档；成功自动删除临时目录，失败保留并打印路径。它只用于仓库开发和本地验收，`init_workspace.py` 不会把它复制进用户工作区。GitHub Actions 只跑脚本编译、schema/fixture 和资产一致性，不跑 LaTeX——商业字体不能随仓库分发。
 
 ## 字体
 
-论文的华文中宋在 Windows 上通常是 `STZHONGS.TTF`，字体策略同时接受
-`STZhongsong.ttf` 和 `STZHONGS.TTF`。任务书还要求华文行楷（`STXINGKA.TTF`），
-中期检查要求方正小标宋简体（常见为 `方正小标宋简体.ttf`）。如果 `check_env.py` 报缺字体：
+论文需要宋体、黑体、楷体、华文中宋、Times New Roman；任务书另需华文行楷（`STXINGKA.TTF`），中期检查另需方正小标宋简体（常见 `方正小标宋简体.ttf`）。
+
+缺字体时：
 
 ```powershell
-py -3 thesis/scripts/check_fonts.py --font-dir "C:\你的字体文件夹"
+python thesis/scripts/check_fonts.py --font-dir "C:\你的字体文件夹"
 ```
 
-成功后 `thesis/sztu-fonts.local.json` 会记住该目录，7 套过程文档也会读取它；
-也可以把合法字体放到仓库根目录的 `fonts.local/`。字体检查通过后会生成
-`thesis/sztu-fonts.local.tex`（含本机路径，不提交）。缺字体时模板会停止编译，不会自动替换。
+成功后会把目录记到 `thesis/sztu-fonts.local.json`，7 套过程文档也会读取；也可以把合法字体放到工作区根目录的 `fonts.local/`。字体会被 XeLaTeX 逐个试加载，缺字体时模板停止编译，不会自动替换。商业字体不随仓库分发。
 
 ## 验证边界
 
 - `check_delivery.py` 只覆盖页数、单页表、文本层、占位词和 citation 定义完整性，不证明内容正确；citation 只拦未定义 key/BibTeX 缺失条目，不检查 GB/T 7714 格式；
+- 占位词分硬/软两档：硬占位失败，`待定`/`暂无`/`待确认` 等只提示；只有 `--strict-placeholders` 才把软提示也当失败；
 - `check_profile.py` 只比较各方都有的 metadata 字段，不合并、不改写 JSON，也不证明内容正确；
 - 自动检查只覆盖编译、页数、文本提取和字体可加载；
 - `pdftotext` 能提取中文不等于字形正确，至少目检 1 页中文密集内容（150 DPI）；

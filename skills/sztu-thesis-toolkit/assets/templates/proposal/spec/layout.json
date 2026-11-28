@@ -1,0 +1,85 @@
+{
+  "version": "0.6",
+  "typography": {
+    "title": {
+      "cjk_font_role": "cjk_label",
+      "latin_font_role": "latin",
+      "size": "小二",
+      "bold": true
+    },
+    "label": {
+      "cjk_font_role": "cjk_label",
+      "latin_font_role": "latin",
+      "size": "小四",
+      "bold": false
+    },
+    "body": {
+      "cjk_font_role": "cjk_body",
+      "latin_font_role": "latin",
+      "size": "五号",
+      "bold": false
+    },
+    "signature": {
+      "cjk_font_role": "cjk_body",
+      "latin_font_role": "latin",
+      "size": "小四",
+      "bold": false
+    }
+  },
+  "paragraphs": {
+    "line_spacing": 1.0,
+    "first_line_indent_em": 2.0,
+    "nested_list_left_indent_em": 1.0,
+    "list_level_indent_em": 1.0,
+    "list_hanging_indent_em": 0.0,
+    "list_marker_gap_em": 0.25,
+    "list_max_depth": 4,
+    "unordered_list_markers": ["•", "◦", "▪", "▫"],
+    "reference_first_line_indent_em": 0.0
+  },
+  "page": {
+    "top_margin_mm": 28.0,
+    "bottom_margin_mm": 20.0,
+    "left_margin_mm": 25.0,
+    "right_margin_mm": 25.0
+  },
+  "table": {
+    "border_pt": 0.48,
+    "advisor_label_baseline_shift_pt": -1.0,
+    "advisor_value_baseline_shift_pt": -0.5,
+    "title_single_line_vertical_padding_mm": 0.0,
+    "title_vertical_padding_mm": 1.5,
+    "horizontal_padding_mm": 2.0,
+    "top_bottom_padding_mm": 1.0,
+    "flow_vertical_padding_mm": 0.8,
+    "flow_end_space_mm": 0.0,
+    "section_title_content_gap_mm": 0.0
+  },
+  "image": {
+    "max_height_mm": 170.0
+  },
+  "embedded_table": {
+    "width_mm": 138.0,
+    "border_pt": 0.48,
+    "cell_padding_mm": 1.2,
+    "caption_space_before_pt": 3.0,
+    "caption_space_after_pt": 3.0
+  },
+  "figure_group": {
+    "width_mm": 138.0,
+    "column_gap_mm": 3.0,
+    "max_item_height_mm": 72.0
+  },
+  "equation": {
+    "width_mm": 138.0,
+    "space_before_pt": 3.0,
+    "space_after_pt": 3.0
+  },
+  "signature_regions": {
+    "student_min_height_mm": 22.0,
+    "review_min_height_mm": 88.0,
+    "signature_slot_width_mm": 49.5,
+    "teacher_opinion_region_height_mm": 50.0,
+    "opinion_transition_gap_mm": 1.0
+  }
+}

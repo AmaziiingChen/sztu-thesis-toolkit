@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the proposal LaTeX bundle from the same JSON used by Word."""
+"""Render the proposal LaTeX bundle from the schema-constrained JSON."""
 
 from __future__ import annotations
 
@@ -42,11 +42,11 @@ LIST_MAX_DEPTH = LAYOUT["paragraphs"]["list_max_depth"]
 UNORDERED_LIST_MARKERS = LAYOUT["paragraphs"]["unordered_list_markers"]
 
 
-def _load_word_renderer(script_dir: Path):
-    renderer_path = script_dir.parent / "word" / "render.py"
-    spec = importlib.util.spec_from_file_location("proposal_word_renderer", renderer_path)
+def _load_model(script_dir: Path):
+    model_path = script_dir.parent / "python" / "model.py"
+    spec = importlib.util.spec_from_file_location("proposal_model", model_path)
     if spec is None or spec.loader is None:
-        raise RuntimeError(f"cannot load shared validator: {renderer_path}")
+        raise RuntimeError(f"cannot load proposal validator: {model_path}")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -392,8 +392,8 @@ def data_tex(data: dict, *, data_dir: Path, assets_dir: Path) -> str:
 
 def render(data_path: Path, output_dir: Path, *, overwrite: bool, compile_pdf: bool) -> Path:
     script_dir = Path(__file__).resolve().parent
-    shared = _load_word_renderer(script_dir)
-    data = shared.validate_data(json.loads(data_path.read_text(encoding="utf-8")))
+    model = _load_model(script_dir)
+    data = model.validate_data(json.loads(data_path.read_text(encoding="utf-8")))
     layout = load_process_document_layout(script_dir.parent / "spec" / "layout.json")
     fonts = resolve_font_files(
         layout["required_font_files"],

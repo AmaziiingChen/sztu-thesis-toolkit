@@ -2,6 +2,7 @@
 """把 skill 内的模板资产复制成用户当前目录下的独立论文工作区。
 
 skill 本身只读；本脚本只写 --workspace（默认当前工作目录）。
+只做一类文档时加 --doc，避免把整套模板都铺进工作区。
 """
 from __future__ import annotations
 
@@ -18,6 +19,19 @@ DEV_ONLY = {"init_workspace.py", "test_all.py"}
 WORKSPACE_TOOLS = tuple(
     sorted(path.name for path in SKILL_SCRIPTS.glob("*.py") if path.name not in DEV_ONLY)
 )
+DOCS = (
+    "thesis",
+    "proposal",
+    "task-book",
+    "midterm",
+    "advisor-review",
+    "reviewer-review",
+    "defense-record",
+    "grade-assessment",
+)
+PROCESS_DOCS = DOCS[1:]
+WORKSPACE_FILES = (".gitignore", "README.md", "requirements.txt", "NOTICE.md")
+
 
 def fail(message: str) -> int:
     print(f"[错误] {message}", file=sys.stderr)
@@ -34,9 +48,19 @@ def main() -> int:
         default=Path.cwd(),
         help="工作区目录，默认当前工作目录",
     )
+    parser.add_argument(
+        "--doc",
+        action="append",
+        choices=DOCS,
+        help="只复制指定文档；可重复。缺省复制论文和 7 套过程文档。",
+    )
     args = parser.parse_args()
 
     workspace = args.workspace.expanduser().resolve()
+    selected = tuple(dict.fromkeys(args.doc)) if args.doc else DOCS
+    copy_thesis = "thesis" in selected
+    process_docs = tuple(name for name in selected if name in PROCESS_DOCS)
+
     try:
         workspace.relative_to(SKILL_ROOT)
     except ValueError:
@@ -48,15 +72,13 @@ def main() -> int:
         return fail(f"目标不是目录：{workspace}")
 
     required = [
-        ASSETS / "thesis",
-        ASSETS / "templates",
-        WORKSPACE_ASSETS / "AGENTS.md",
-        WORKSPACE_ASSETS / "README.md",
-        WORKSPACE_ASSETS / ".gitignore",
-        WORKSPACE_ASSETS / "requirements.txt",
-        WORKSPACE_ASSETS / "NOTICE.md",
+        ASSETS / "templates" / "common",
+        *(ASSETS / "templates" / name for name in process_docs),
+        *(WORKSPACE_ASSETS / name for name in WORKSPACE_FILES),
         SKILL_ROOT / "LICENSE",
     ]
+    if copy_thesis:
+        required.append(ASSETS / "thesis")
     missing = [str(path) for path in required if not path.exists()]
     if missing:
         return fail("skill 资产不完整，缺少：\n  " + "\n  ".join(missing))
@@ -65,9 +87,7 @@ def main() -> int:
     created: list[str] = []
     skipped: list[str] = []
 
-    def copy_tree(name: str) -> None:
-        source = ASSETS / name
-        target = workspace / name
+    def copy_tree(source: Path, target: Path, label: str) -> None:
         if target.exists() and not target.is_dir():
             raise IsADirectoryError(f"目标已有同名文件而不是目录：{target}")
         added = 0
@@ -89,13 +109,16 @@ def main() -> int:
             shutil.copy2(src, dest)
             added += 1
         if added:
-            created.append(f"{name}/（新增 {added} 个文件）")
+            created.append(f"{label}（新增 {added} 个文件）")
         if kept:
-            skipped.append(f"{name}/（保留 {kept} 个已有文件）")
+            skipped.append(f"{label}（保留 {kept} 个已有文件）")
 
     try:
-        copy_tree("thesis")
-        copy_tree("templates")
+        copy_tree(ASSETS / "templates" / "common", workspace / "templates" / "common", "templates/common/")
+        if copy_thesis:
+            copy_tree(ASSETS / "thesis", workspace / "thesis", "thesis/")
+        for name in process_docs:
+            copy_tree(ASSETS / "templates" / name, workspace / "templates" / name, f"templates/{name}/")
 
         tools_dir = workspace / "tools"
         if tools_dir.exists() and not tools_dir.is_dir():
@@ -112,7 +135,7 @@ def main() -> int:
             shutil.copy2(script, target)
             created.append(f"tools/{name}")
 
-        for name in ("AGENTS.md", "README.md", ".gitignore", "requirements.txt", "NOTICE.md"):
+        for name in WORKSPACE_FILES:
             target = workspace / name
             if target.exists():
                 skipped.append(name)
@@ -129,6 +152,7 @@ def main() -> int:
         return fail(str(exc))
 
     print(f"工作区已就绪：{workspace}")
+    print("文档：" + "、".join(selected))
     if created:
         print("已补齐：")
         for name in created:
@@ -139,9 +163,14 @@ def main() -> int:
             print(f"  = {name}")
     print("下一步：")
     print(f'  cd "{workspace}"')
-    print("  python tools/check_env.py")
-    print("  python tools/render.py --doc thesis")
-    print("Windows 上如果 python 不可用，把 python 换成 py -3。")
+    if len(selected) == 1:
+        print(f"  python tools/check_env.py --doc {selected[0]}")
+    else:
+        print("  python tools/check_env.py")
+    if copy_thesis:
+        print("  python tools/render.py --doc thesis")
+    if process_docs:
+        print(f"  python tools/render.py --doc {process_docs[0]} --data work\\{process_docs[0]}.json --out work\\{process_docs[0]}")
     return 0
 
 

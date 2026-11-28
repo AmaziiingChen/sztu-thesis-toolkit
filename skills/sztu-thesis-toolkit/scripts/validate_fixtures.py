@@ -17,9 +17,11 @@ from referencing.jsonschema import DRAFT202012
 
 def _find_repo_root(start: Path) -> Path:
     for candidate in (start, *start.parents):
-        if (candidate / "AGENTS.md").is_file() and (candidate / "thesis").is_dir():
+        has_tools = (candidate / "tools").is_dir()
+        has_docs = (candidate / "thesis").is_dir() or (candidate / "templates").is_dir()
+        if has_tools and has_docs:
             return candidate
-    raise RuntimeError("无法定位工作区根目录：找不到同时含 AGENTS.md 和 thesis/ 的目录")
+    raise RuntimeError("无法定位工作区根目录：找不到含 tools/ 且至少有 thesis/ 或 templates/ 的目录")
 
 
 REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
@@ -74,8 +76,12 @@ def validate_doc(doc: str) -> list[str]:
 
 
 def main() -> int:
+    docs = [doc for doc in PROCESS_DOCS if schema_path(doc).is_file()]
+    if not docs:
+        print("未安装过程文档模板，跳过 fixture 校验。")
+        return 0
     all_errors: list[str] = []
-    for doc in PROCESS_DOCS:
+    for doc in docs:
         errors = validate_doc(doc)
         if errors:
             all_errors.extend(errors)

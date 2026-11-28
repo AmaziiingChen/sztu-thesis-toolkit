@@ -17,9 +17,9 @@
 
 `pdfinfo` 是所有文档的必需项：交付门禁靠它确认页数，四张单页表还要求正好 1 页。`pdftotext` 用于文本层/占位/citation 检查，`pdftoppm` 用于 150 DPI 目检和 CJK 字形门禁。缺少时不会把未验证的 PDF 当成功结果。
 
-## `python` / `py -3` 指向了错误的解释器
+## `python` 指向了错误的解释器
 
-文档默认写 `python`，便于在不同 Agent 环境和 venv/conda 中使用。Windows 上如果只有 Python Launcher，可把 `python` 换成 `py -3`；但 `py -3` 可能绕过当前虚拟环境，导致装包和运行脚本不是同一个解释器。先确认 `python -c "import sys; print(sys.executable)"` 与装包用的解释器一致。
+文档默认写 `python`，便于在不同 Agent 环境和 venv/conda 中使用。先确认 `python -c "import sys; print(sys.executable)"` 与装包用的解释器一致；不一致时改用同一个解释器的绝对路径。
 
 ## 缺字体
 
@@ -115,7 +115,7 @@ SINGLE_PAGE_OVERFLOW
 
 ## 没有 `build.sh`
 
-仓库只保留 `thesis/scripts/build_thesis.py`（Windows 用 `py -3`），不维护 bash 入口。用：
+仓库只保留 `thesis/scripts/build_thesis.py`，不维护 bash 入口。用：
 
 ```powershell
 python thesis/scripts/build_thesis.py

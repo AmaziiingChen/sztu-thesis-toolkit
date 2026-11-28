@@ -42,7 +42,7 @@ npx --yes skills add AmaziiingChen/sztu-thesis-toolkit --skill sztu-thesis-toolk
 `skills/sztu-thesis-toolkit/` 是分发给 Agent 的只读 skill，包含流程、脚本和模板资产。把它放进所用 Agent 的 skills 目录，然后让 Agent 在当前工作目录初始化项目。
 
 - 不同 Agent 的 skills 目录不同，按该 Agent 的文档放置；
-- 首次使用时，Agent 在当前工作目录运行 `init_workspace.py`，生成 `thesis/`、`templates/`、`tools/`；
+- 首次使用时，Agent 在当前工作目录运行 `init_workspace.py`，生成 `tools/` 和要做的文档目录；只做一类文档可加 `--doc`；
 - 之后的编辑、编译和 PDF 都留在当前工作目录。
 
 ### 2. 作为开发源（维护者）
@@ -80,7 +80,7 @@ sztu-thesis-toolkit/
       └─ assets/
          ├─ thesis/              # 复制到工作区的论文模板
          ├─ templates/           # 复制到工作区的过程文档模板
-         └─ workspace/           # 工作区 AGENTS.md / README / .gitignore 等
+         └─ workspace/           # 工作区 README / .gitignore 等
 ```
 
 `skills/sztu-thesis-toolkit/assets/thesis/` 和 `assets/templates/` 由 `tools/sync_skill_assets.py` 生成，不是手工快照；`assets/workspace/` 是固定的工作区文件。修改根目录 `thesis/` 或 `templates/` 后：
@@ -101,10 +101,10 @@ python tools/sync_skill_assets.py --check
 
 把 `skills/sztu-thesis-toolkit/` 放进 Agent 的 skills 目录后，在对话中：
 
-1. 首次使用，或需要补齐 `thesis/`、`templates/`、`AGENTS.md` 时，在当前项目目录运行初始化：
+1. 首次使用，或需要补齐 `tools/` 与文档目录时，在当前项目目录运行初始化；只做一类文档加 `--doc`：
 
    ```powershell
-   python "<skill-dir>/scripts/init_workspace.py"
+   python "<skill-dir>/scripts/init_workspace.py" --doc task-book
    ```
 
    `<skill-dir>` 是 `SKILL.md` 所在目录。
@@ -142,7 +142,7 @@ python tools/sync_skill_assets.py --check
 
 `tests/` 是仓库级契约测试，检查四张评审表只接受各自字段；它不随 skill 复制到用户工作区。`validate_fixtures.py` 校验 fixture 是否符合 schema，`sync_skill_assets.py --check` 校验分发资产与开发源、overlay 基线是否一致。
 
-Windows 上如果 `python` 不可用，可换成 `py -3`；venv/conda 中请确认装包和运行使用同一个解释器。
+Windows 上请确认装包和运行脚本使用同一个 Python 解释器；如果 `python` 不在 PATH，Agent 应直接调用可用的解释器。
 
 本地端到端（8 类文档，需要商业字体和 TeX Live）：
 

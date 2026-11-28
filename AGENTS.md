@@ -22,7 +22,6 @@
 
 ## 任务边界
 
-- 本仓库只做 LaTeX → PDF，不生成 Word，不做 `.docx` 转换。
 - `skills/sztu-thesis-toolkit/` 只读：用户安装后，由 `scripts/init_workspace.py` 在用户当前工作目录创建工作区；不要把 skill 目录当工作区。
 - 用户提供正文、数据、图片和文献；不要编造实验、数据、作者、文献、DOI、签名、成绩或导师意见。
 - 缺少信息时先完成有依据的部分，再集中列出待确认项。

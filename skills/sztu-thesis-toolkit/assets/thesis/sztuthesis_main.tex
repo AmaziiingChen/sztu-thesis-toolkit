@@ -2,9 +2,9 @@
 % 毕业论文总入口：始终编译这个文件，不单独编译 content/ 中的片段。
 % 快速路线：README.md -> content/info.tex -> 中英文摘要 -> content/content.tex。
 % 学生填写内容；SZTUthesis.cls 决定排版；.bib 保存文献；images/ 保存插图。
-% Agent 应先读 AGENTS.md，保留事实、数据、引用与学校固定文本，只改用户授权范围。
+% 保留事实、数据、引用与学校固定文本，只改用户授权范围。
 % 编译链为 XeLaTeX -> BibTeX -> XeLaTeX -> XeLaTeX，latexmk 会自动判断轮数。
-% 下载包推荐：python3 scripts/build_thesis.py（Windows 可用 py -3）。
+% 下载包推荐：python3 scripts/build_thesis.py
 % 首次使用先按说明准备合法字体和 TeX Live。
 % 以 % 开始的内容是注释，不进入 PDF；一行中未转义的 % 会注释掉后面全部内容。
 \documentclass{SZTUthesis}

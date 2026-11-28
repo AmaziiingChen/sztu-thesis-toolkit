@@ -17,9 +17,11 @@ from pathlib import Path
 
 def _find_repo_root(start: Path) -> Path:
     for candidate in (start, *start.parents):
-        if (candidate / "AGENTS.md").is_file() and (candidate / "thesis").is_dir():
+        has_tools = (candidate / "tools").is_dir()
+        has_docs = (candidate / "thesis").is_dir() or (candidate / "templates").is_dir()
+        if has_tools and has_docs:
             return candidate
-    raise RuntimeError("无法定位工作区根目录：找不到同时含 AGENTS.md 和 thesis/ 的目录")
+    raise RuntimeError("无法定位工作区根目录：找不到含 tools/ 且至少有 thesis/ 或 templates/ 的目录")
 
 
 REPO_ROOT = _find_repo_root(Path(__file__).resolve().parent)
@@ -163,8 +165,11 @@ def check_fonts(doc: str | None) -> bool:
         return True
     script = THESIS_ROOT / "scripts" / "check_fonts.py"
     if not script.is_file():
-        print(f"[缺少] 字体检查脚本：{script}")
-        return False
+        if doc == "thesis":
+            print(f"[缺少] 字体检查脚本：{script}")
+            return False
+        print("[跳过] 未安装 thesis/")
+        return True
     env = os.environ.copy()
     env["PYTHONIOENCODING"] = "utf-8"
     result = subprocess.run(
@@ -184,7 +189,17 @@ def check_fonts(doc: str | None) -> bool:
 
 
 def check_process_fonts(doc: str | None) -> bool:
-    docs = PROCESS_DOCS if doc is None else ((doc,) if doc in PROCESS_DOCS else ())
+    if doc is None:
+        docs = tuple(
+            name
+            for name in PROCESS_DOCS
+            if (REPO_ROOT / "templates" / name / "latex" / "render.py").is_file()
+        )
+        if not docs:
+            print("[跳过] 未安装过程文档模板")
+            return True
+    else:
+        docs = (doc,)
     ok = True
     for name in docs:
         script = REPO_ROOT / "templates" / name / "latex" / "render.py"

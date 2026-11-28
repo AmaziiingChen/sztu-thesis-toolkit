@@ -188,7 +188,6 @@ python tools/check_delivery.py --doc <doc> --pdf work\<doc>\main.pdf --json work
 
 - 不把示例姓名/学号/成绩当成用户数据；
 - 不改 `templates/<doc>/latex/render.py` 或 `templates/common/`；
-- 不把 Word 作为输出；
 - 不在未检查 PDF 的情况下说“已完成”。
 
 

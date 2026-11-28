@@ -7,13 +7,13 @@ description: 把用户提供的正文、数据和图片排成深圳技术大学�
 
 ## 一、开始
 
-检查 `thesis/`、`templates/`、`tools/` 是否齐全；缺任何一项就运行：
+如果 `tools/` 不存在，或缺少要做的文档目录，运行：
 
 ```powershell
-python "<skill-dir>/scripts/init_workspace.py"
+python "<skill-dir>/scripts/init_workspace.py" --doc <doc>
 ```
 
-初始化只补齐缺少的部分，不覆盖已有文件；已有 `README.md`、`.gitignore`、`LICENSE` 等会保留。`<skill-dir>` 是本 `SKILL.md` 所在目录。用户指定其他目录时，加 `--workspace "D:\my-thesis"`。
+只做一类文档时加 `--doc`，例如 `--doc task-book`；不加会复制论文和 7 套过程文档。初始化只补齐缺少的部分，不覆盖已有文件。`<skill-dir>` 是本 `SKILL.md` 所在目录。用户指定其他目录时，加 `--workspace "D:\my-thesis"`。
 
 ## 二、环境检查
 
@@ -28,7 +28,6 @@ python tools/check_env.py
 - 缺 Poppler：安装 `pdfinfo`、`pdftotext`、`pdftoppm`；交付门禁和 CJK 检查都要用
 - 缺字体：`python thesis/scripts/check_fonts.py --font-dir "字体目录"`，或把合法字体放到项目根目录的 `fonts.local/`；成功后会记住目录，过程文档也使用
 - 不要把其他字体替代宋体、黑体、楷体、华文中宋、Times New Roman、华文行楷、方正小标宋简体；模板在缺字体时会停止编译
-- Windows 上如果 `python` 不可用，把命令里的 `python` 换成 `py -3`
 
 ## 三、判断文档类型
 
@@ -44,6 +43,8 @@ python tools/check_env.py
 | 成绩评定表 | `grade-assessment` | JSON |
 
 不确定字段时，先读 `templates/<doc>/schema/` 和 `templates/<doc>/fixtures/normal.json`；不要猜字段名。
+
+资料不完整时，先完成明确给出的部分，集中列出缺失字段；影响交付的必填字段先向用户确认，不要编造或用占位符硬排。
 
 ## 四、论文流程
 

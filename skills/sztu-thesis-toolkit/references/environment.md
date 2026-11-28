@@ -29,7 +29,7 @@
 python -m pip install -r requirements.txt
 ```
 
-命令都在项目根目录执行。Windows 上如果 `python` 不可用，用 `py -3` 代替，并确认装包和运行脚本使用同一个解释器。
+命令都在项目根目录执行；装包和运行脚本使用同一个 Python。
 
 TeX Live 安装后确认：
 

@@ -2,7 +2,7 @@
 
 这个仓库同时承担两件事：根目录是开发源，`skills/` 下是可分发的只读 skill。
 
-- `skills/sztu-thesis-toolkit/`：唯一实现，仓库开发和用户分发共用。它只有 `SKILL.md`、`references/`、`scripts/` 和 `assets/`，**不是工作区**。用户安装后，`scripts/init_workspace.py` 在用户当前工作目录创建 `thesis/`、`templates/`、`tools/` 等文件，之后所有编辑和编译都在工作区。
+- `skills/sztu-thesis-toolkit/`：唯一实现，仓库开发和用户分发共用。它只有 `SKILL.md`、`references/`、`scripts/` 和 `assets/`，**不是工作区**。用户安装后，`scripts/init_workspace.py` 在用户当前工作目录创建 `tools/` 和所需文档目录；之后所有编辑和编译都在工作区。
 - `.agents/skills/sztu-thesis-toolkit/`：仅用于发现的指针，只有 `SKILL.md`，没有 `scripts/` 或 `references/` 副本。
 - `thesis/`：开发源的论文工作目录。编译入口、模板引擎、正文、图片、参考文献和论文相关说明都在这里；Agent 只改 `content/`、`thesis-references.bib`、`images/`。
 - `templates/`：开发源的 7 套过程文档管线，共享 `templates/common/`。
@@ -14,23 +14,23 @@
 ```text
 skill 安装目录（只读）                用户当前工作目录（可写）
 skills/sztu-thesis-toolkit/          <cwd>/
-├─ SKILL.md                          ├─ AGENTS.md
-├─ references/                       ├─ thesis/
-├─ scripts/                          ├─ templates/
-│  └─ init_workspace.py  ──────────► ├─ tools/
-└─ assets/                           ├─ work/
-   ├─ thesis/                        └─ *.pdf
+├─ SKILL.md                          ├─ thesis/ 或 templates/
+├─ references/                       ├─ templates/（含 common/）
+├─ scripts/                          ├─ tools/
+│  └─ init_workspace.py  ──────────► ├─ work/
+└─ assets/                           └─ *.pdf
+   ├─ thesis/
    ├─ templates/
    └─ workspace/
 ```
 
-`init_workspace.py` 只写 `--workspace`（默认 cwd），只补齐缺少的目录/文件，不覆盖已有内容；如果目标在 skill 目录内则拒绝。skill 目录本身不接收论文内容。
+`init_workspace.py` 只写 `--workspace`（默认 cwd），只补齐缺少的目录/文件，不覆盖已有内容；`--doc` 可只复制指定文档；如果目标在 skill 目录内则拒绝。skill 目录本身不接收论文内容。
 
 ## 路径约束
 
 - `thesis/scripts/check_fonts.py` 从 `thesis/` 向上定位工作区根，读取 `templates/common/` 的字体策略，配置写到 `thesis/`。
-- `tools/*.py` 通过 `AGENTS.md` + `thesis/` 定位工作区根，不依赖固定盘符；因此工作区可以放在任意目录。
-- `skills/sztu-thesis-toolkit/scripts/*.py` 从自身位置向上找 `AGENTS.md` + `thesis/`，定位到仓库根或用户工作区；`.agents` 指针不包含可执行副本。
+- `tools/*.py` 通过含 `tools/` 且至少有 `thesis/` 或 `templates/` 的目录定位工作区根，不依赖固定盘符；因此工作区可以放在任意目录。
+- `skills/sztu-thesis-toolkit/scripts/*.py` 使用同一规则从自身位置向上定位仓库根或用户工作区；`.agents` 指针不包含可执行副本。
 - 过程文档渲染器仍以 `templates/` 为根，路径逻辑不变。
 - `skills/sztu-thesis-toolkit/scripts/init_workspace.py` 用自身位置找 `assets/`，只把资产复制到 cwd，不在 skill 内编译。
 

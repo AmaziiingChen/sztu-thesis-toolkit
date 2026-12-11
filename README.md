@@ -2,6 +2,8 @@
 
 把深圳技术大学本科毕业论文和 7 套过程文档的 LaTeX 模板交给 Agent：用户提供正文、数据和图片，Agent 按 skill 的流程填进模板并编译，得到 PDF。
 
+> 桌面端应用：**[SZTU 文档工作台（SZTU Docs Studio）](https://docs.amaziiiing.com/)** —— 面向深圳技术大学（SZTU）本科生的本地优先毕业论文与过程文档工具（内置编译环境，支持 Windows / macOS，官网下载：<https://docs.amaziiiing.com/>）。
+
 覆盖 8 种文档：
 
 | 文档 | 输入 | 输出 |
@@ -171,3 +173,4 @@ python thesis/scripts/check_fonts.py --font-dir "C:\你的字体文件夹"
 ## 许可
 
 GPL-3.0，见 `LICENSE`。来源与再分发说明见 `NOTICE.md`。
+

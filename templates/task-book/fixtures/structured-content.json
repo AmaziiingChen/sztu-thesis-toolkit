@@ -57,12 +57,12 @@
         "chapter": 1,
         "items": [
           {
-            "path": "../../midterm/fixtures/assets/research-workflow.png",
+            "path": "assets/research-workflow.png",
             "alt": "虚构的结构化数据输入流程图",
             "caption": "数据输入"
           },
           {
-            "path": "../../midterm/fixtures/assets/research-workflow.png",
+            "path": "assets/research-workflow.png",
             "alt": "虚构的双路文档生成流程图",
             "caption": "双路生成"
           }

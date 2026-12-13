@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1",
   "metadata": {
-    "graduation_year": 2026,
+    "graduation_year": 2027,
     "title": "基于统一数据模型的本科毕业论文过程文档生成系统设计与实现",
     "student_name": "王若明",
     "student_id": "202600301028",
@@ -43,12 +43,11 @@
     "topic_information": {
       "nature": "graduation_design",
       "source": {
-        "type": "research_project",
-        "research_project": {
-          "level": "provincial_ministerial",
-          "project_number": "GD-EDU-2026-017"
-        }
-      }
+        "type": "vertical_research",
+        "level": "other",
+        "other_level": "校级"
+      },
+      "proposal_method": "teacher_student_joint"
     }
   }
 }

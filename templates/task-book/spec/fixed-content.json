@@ -82,6 +82,28 @@
       "unchecked_box": "outline_box",
       "checked_mark": "outline_box_with_tick"
     },
+    "topic_information_2027": {
+      "nature_label": "1、选题性质（单选）：",
+      "source_label": "2、选题来源（单选，选一项主要来源）：",
+      "method_label": "3、题目拟定方式（单选）：",
+      "nature_options": {
+        "graduation_design": "毕业设计",
+        "graduation_thesis": "毕业论文"
+      },
+      "source_options": {
+        "vertical_research": "纵向科研项目：",
+        "horizontal_research": "横向科研项目：合作单位",
+        "industry_project": "企业/行业真实项目（非合同项目）：企业/行业",
+        "student_practice": "学生创新训练 / 学科竞赛 / 实习实践",
+        "other": "其他："
+      },
+      "vertical_levels": {
+        "national": "国家级",
+        "provincial_ministerial": "省部级",
+        "other": "其他级别"
+      },
+      "vertical_level_suffix": "级"
+    },
     "signature_labels": {
       "advisor": "指导教师签名：",
       "college_opinion": "学院领导意见：",

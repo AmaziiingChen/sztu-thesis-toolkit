@@ -1,0 +1,20 @@
+{
+  "schema_version": "0.1",
+  "metadata": {
+    "graduation_year": 2026,
+    "title": "合成课题：Typography gyjpq 与中文横线贴合验证",
+    "student_name": "合成小乔",
+    "student_id": "gypq-2026",
+    "college": "合成工程学院",
+    "major": "合成技术与设计",
+    "class_name": "合成工程技术班横线换行验收",
+    "advisor": "合成指导教师"
+  },
+  "sections": {
+    "basic_content_and_requirements": ["对照封面中文字与横线的位置，检查西文降部与换行。"],
+    "schedule": [{"period": "2026年11月1日—11月15日", "content": "完成合成验收。"}],
+    "required_materials": [],
+    "references": ["[1] 合成作者. 排版测试样例[J]. 合成期刊, 2026(1): 1-2."],
+    "topic_information": {"nature": "graduation_design", "source": {"type": "practice_project"}}
+  }
+}

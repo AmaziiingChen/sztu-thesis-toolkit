@@ -5,7 +5,8 @@
 - 上游仓库：https://github.com/SZTU-ACM/SZTU-Thesis-Latex-Template
 - 上游基线：3e51a3db7b0af1469490712b3a6924bbefc574dd
 - 校准维护仓库：https://github.com/AmaziiingChen/SZTU-Thesis-Latex-Template
-- 本包适用规格：本项目收录的 2026 届本科毕业论文格式。
+- 本包适用规格：本项目收录的 2026 届本科毕业论文格式，以及 2027 届起的新版任务书选题信息。
+- 任务书封面和新版选题信息排版取自校准维护仓库的 `4f28b1098076b69d6d17eca4c0b0f727fc7d77ab`。开源包的 Word 渲染器从空白 DOCX 生成表格。
 - 本地修改：官方格式校准、严格字体解析、参考文献排版、学生起始内容、中文注释、Agent 指引和可移植打包。原始学生包的来源清单见 `docs/thesis-package-files.json`。
 
 gbt7714.sty（v3.1.2）与 gbt7714-numerical.bst（2025 顺序编码制版本） 来自 zepinglee/gbt7714-bibtex-style，沿用文件头中的 LaTeX Project Public License 声明。本项目固定随附版本，不因系统包更新自动替换。

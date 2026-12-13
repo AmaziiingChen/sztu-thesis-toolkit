@@ -54,6 +54,24 @@
 \newlength{\TaskTableExtraWidth}
 \setlength{\TaskTableExtraWidth}{\dimexpr\SZTUTableWidth-\textwidth\relax}
 \newsavebox{\TaskCoverInlineMeasure}
+\newif\ifTaskCoverTitleFits
+
+\newcommand{\TaskCoverTitleCandidate}[5]{%
+  \ifTaskCoverTitleFits\else
+    \sbox{\TaskCoverInlineMeasure}{\CoverTitleValueText{#1}}%
+    \ifdim\wd\TaskCoverInlineMeasure>\TaskCoverTitleValueWidth\else
+      \sbox{\TaskCoverInlineMeasure}{\CoverTitleValueText{#2}}%
+      \ifdim\wd\TaskCoverInlineMeasure>\SZTUCoverContentWidth\else
+        \TaskCoverTitleFitstrue
+        \def\TaskCoverTitleLineOne{#1}%
+        \def\TaskCoverTitleLineTwo{#2}%
+        \def\TaskCoverTitleLineOneHasSubscript{#3}%
+        \def\TaskCoverTitleLineTwoHasSubscript{#4}%
+        \def\TaskCoverTitleLineCount{#5}%
+      \fi
+    \fi
+  \fi
+}
 
 \newcommand{\TaskCoverOneLineTitle}{%
   \ifnum\TaskCoverTitleLineOneHasSubscript=1\relax
@@ -107,28 +125,74 @@
   \end{tikzpicture}%
 }
 \newcommand{\TaskCoverTitleBlock}{%
-  \ifnum\TaskCoverTitleLineCount=2\relax
-    \TaskCoverTwoLineTitle
+  \TaskCoverTitleCandidates
+  \ifTaskCoverTitleFits
+    \typeout{SZTU-TASK-BOOK-COVER-TITLE: \TaskCoverTitleLineCount,\TaskCoverTitleLineOneHasSubscript,\TaskCoverTitleLineTwoHasSubscript}%
+    \ifnum\TaskCoverTitleLineCount=2\relax
+      \TaskCoverTwoLineTitle
+    \else
+      \TaskCoverOneLineTitle
+    \fi
   \else
-    \TaskCoverOneLineTitle
+    \PackageError{sztu-task-book}{SZTU-TASK-BOOK-COVER-TITLE-OVERFLOW}%
+      {The title must fit on the two cover lines at the required type size.}%
   \fi
 }
-\newcommand{\TaskCoverUnderlinedValue}[2]{%
+\newbox\TaskCoverMetadataValueBox
+\newbox\TaskCoverMetadataInspectionBox
+\newbox\TaskCoverMetadataLineBox
+\newcommand{\TaskCoverMetadataOverflow}[1]{%
+  \PackageError{sztu-task-book}{SZTU-COVER-FIELD:#1}%
+    {The field does not fit its official cover area at the required type size.}%
+}
+\newcommand{\TaskCheckCoverMetadataLines}[2]{%
+  \unskip\unpenalty\unskip
+  \setbox\TaskCoverMetadataLineBox=\lastbox
+  \ifhbox\TaskCoverMetadataLineBox
+    % Repack the line without its stretchable centering glue to measure its content.
+    \setbox\TaskCoverMetadataLineBox=\hbox{\unhbox\TaskCoverMetadataLineBox}%
+    \ifdim\wd\TaskCoverMetadataLineBox>#1\relax
+      \TaskCoverMetadataOverflow{#2}%
+    \else
+      \TaskCheckCoverMetadataLines{#1}{#2}%
+    \fi
+  \fi
+}
+\newcommand{\TaskCoverNumber}{%
+  \sbox{\TaskCoverInlineMeasure}{\CoverNumberText{\FixedCoverNumberLabel\StudentId}}%
+  \ifdim\wd\TaskCoverInlineMeasure>\SZTUCoverContentWidth
+    \TaskCoverMetadataOverflow{student_id}%
+  \else
+    \makebox[\SZTUCoverContentWidth][l]{\usebox{\TaskCoverInlineMeasure}}%
+  \fi
+}
+\newcommand{\TaskCoverUnderlinedValue}[3]{%
   \begin{minipage}[t]{#1}
-    \centering\CoverValueText{#2}\par
-    \hrule height \SZTUCoverUnderlineWidth
+    \setbox\TaskCoverMetadataValueBox=\vbox{%
+      \centering\CoverValueText{#3}\par
+    }%
+    \ifdim\dimexpr\ht\TaskCoverMetadataValueBox+\dp\TaskCoverMetadataValueBox+\SZTUCoverUnderlineWidth\relax>\SZTUMetadataRowHeight
+      \TaskCoverMetadataOverflow{#2}%
+    \else
+      \setbox\TaskCoverMetadataInspectionBox=\vbox{%
+        \unvcopy\TaskCoverMetadataValueBox
+        \TaskCheckCoverMetadataLines{#1}{#2}%
+      }%
+      \unvbox\TaskCoverMetadataValueBox
+      \hrule height \SZTUCoverUnderlineWidth
+    \fi
   \end{minipage}%
 }
-\newcommand{\TaskCoverFullMetadataRow}[2]{%
-  \makebox[\TaskCoverMetadataLabelWidth][l]{\CoverLabelText{#1}}%
-  \TaskCoverUnderlinedValue{\SZTUFullFieldUnderlineWidth}{#2}%
+\newcommand{\TaskCoverFullMetadataRow}[3]{%
+  \makebox[\TaskCoverMetadataLabelWidth][l]{\CoverLabelText{#2}}%
+  \TaskCoverUnderlinedValue{\SZTUFullFieldUnderlineWidth}{#1}{#3}%
 }
-\newcommand{\TaskCoverShortMetadataRow}[4]{%
-  \makebox[\TaskCoverShortLabelWidth][l]{\CoverLabelText{#1}}%
-  \TaskCoverUnderlinedValue{\SZTUShortFieldUnderlineWidth}{#2}%
+\newcommand{\TaskCoverShortMetadataRow}[6]{%
+  \makebox[\TaskCoverShortLabelWidth][l]{\CoverLabelText{#2}}%
+  \TaskCoverUnderlinedValue{\SZTUShortFieldUnderlineWidth}{#1}{#3}%
   \hspace*{\SZTUMetadataColumnGap}%
-  \makebox[\TaskCoverShortLabelWidth][l]{\CoverLabelText{#3}}%
-  \TaskCoverUnderlinedValue{\SZTUShortFieldUnderlineWidth}{#4}%
+  \makebox[\TaskCoverShortLabelWidth][l]{\CoverLabelText{#5}}%
+  \TaskCoverUnderlinedValue{\SZTUShortFieldUnderlineWidth}{#4}{#6}%
 }
 
 \newcommand{\TaskNoticeParagraph}[1]{%
@@ -195,11 +259,31 @@
   #1\par
   \endgroup
 }
-\newcommand{\TaskFigure}[3]{%
+\newsavebox{\TaskEquationMeasure}
+\newsavebox{\TaskEquationLabelMeasure}
+\newdimen\TaskEquationWidth
+\newcommand{\TaskCheckEquationWidth}[3]{%
+  \begingroup
+  \sbox{\TaskEquationMeasure}{$\displaystyle #2$}%
+  \sbox{\TaskEquationLabelMeasure}{#3}%
+  \TaskEquationWidth=\wd\TaskEquationMeasure
+  \ifdim\wd\TaskEquationLabelMeasure>0pt
+    \advance\TaskEquationWidth by \dimexpr 2\wd\TaskEquationLabelMeasure + 2\SZTUEquationNumberClearance\relax
+    \ifdim\wd\TaskEquationMeasure>\SZTUWordNumberedEquationWidth
+      \typeout{SZTU-TASK-BOOK-WORD-EQUATION-WIDTH:#1}%
+    \fi
+  \fi
+  \ifdim\TaskEquationWidth>\linewidth
+    \PackageError{sztu-task-book}{SZTU-TASK-BOOK-EQUATION-WIDTH:#1}{Split the equation without changing the required type size.}%
+  \fi
+  \endgroup
+}
+\newcommand{\TaskFigure}[4]{%
   \par\begin{center}
-    \includegraphics[width=#2]{#1}\par
-    \if\relax\detokenize{#3}\relax\else
-      \vspace{3pt}\BodyText{#3}\par\vspace{3pt}%
+    \includegraphics[width=#2,height=#3,keepaspectratio]{#1}\par
+    \if\relax\detokenize{#4}\relax\else
+      \nopagebreak[4]\vspace{3pt}%
+      {\interlinepenalty=10000\BodyText{#4}\par}\vspace{3pt}%
     \fi
   \end{center}\par
 }
@@ -242,6 +326,41 @@
 }
 \newcommand{\TaskSignatureSlot}[1]{\hspace{1mm}\raisebox{0.4mm}{\rule{#1}{\SZTUFormRuleWidth}}}
 \newcommand{\TaskDateSlot}[1]{\raisebox{0.4mm}{\rule{#1}{\SZTUFormRuleWidth}}}
+\newcommand{\TaskRevisedTopicText}[1]{{%
+  \songti\songtiLatin\fontsize{\TaskRevisedTopicFontSize}{\TaskRevisedTopicLinePitch}\selectfont #1}}
+\newcommand{\TaskRevisedTopicHeading}[1]{{%
+  \heiti\heitiLatin\fontsize{\TaskRevisedTopicFontSize}{\TaskRevisedTopicLinePitch}\selectfont #1}}
+\newcommand{\TaskRevisedTopicAt}[4][base west]{%
+  \node[anchor=#1,inner sep=0pt,outer sep=0pt] at
+    ([xshift=\dimexpr\SZTUFormRuleWidth+\SZTUCellHorizontalPadding+#2bp\relax,yshift=-#3bp]frame.north west) {#4};%
+}
+\newcommand{\TaskRevisedTopicRule}[3]{%
+  \draw[line width=\TaskRevisedTopicRuleWidth]
+    ([xshift=\dimexpr\SZTUFormRuleWidth+\SZTUCellHorizontalPadding+#1bp\relax,yshift=-#3bp]frame.north west) --
+    ([xshift=\dimexpr\SZTUFormRuleWidth+\SZTUCellHorizontalPadding+#2bp\relax,yshift=-#3bp]frame.north west);%
+}
+\newsavebox{\TaskRevisedTopicMeasure}
+\newcommand{\TaskRevisedTopicValue}[3]{%
+  \sbox{\TaskRevisedTopicMeasure}{\TaskRevisedTopicText{#2}}%
+  \ifdim\wd\TaskRevisedTopicMeasure>#1bp
+    \PackageError{sztu-task-book}{SZTU-TASK-BOOK-TOPIC-WIDTH:#3}{Shorten this field to fit its single-line space.}%
+  \fi
+  \usebox{\TaskRevisedTopicMeasure}%
+}
+\newcommand{\TaskJoinRevisedTopic}{%
+  \par
+  % Prefer a single page for the printed topic and the handwritten opinion.
+  % Reserve only when the two fixed sections can share a fresh page.
+  \ifdim\dimexpr\TaskRevisedTopicHeight+\SZTUCollegeOpinionHeight\relax>\textheight
+    \SZTUFormTightJoin
+  \else
+    \ifdim\dimexpr\pagegoal-\pagetotal\relax<\dimexpr\TaskRevisedTopicHeight+\SZTUCollegeOpinionHeight\relax
+      \newpage\nointerlineskip\noindent
+    \else
+      \SZTUFormTightJoin
+    \fi
+  \fi
+}
 \tcbset{
   taskflow/.style={
     sztuformflow,
@@ -260,7 +379,7 @@
 \begin{tikzpicture}[remember picture,overlay]
   \node[anchor=north west,inner sep=0pt] at
     ([xshift=\SZTUPageLeftMargin,yshift=-\SZTUCoverNumberTop]current page.north west) {%
-    \makebox[\SZTUCoverContentWidth][l]{\CoverNumberText{\FixedCoverNumberLabel\StudentId}}%
+    \TaskCoverNumber
   };
   \node[anchor=north,inner sep=0pt] at ([yshift=-\SZTUSchoolNameTop]current page.north) {%
     \SchoolNameText{\FixedSchoolName}%
@@ -277,19 +396,19 @@
   };
   \node[anchor=north west,inner sep=0pt] at
     ([xshift=\SZTUPageLeftMargin,yshift=-\SZTUMetadataRowOneTop]current page.north west) {%
-    \TaskCoverFullMetadataRow{\FixedCoverCollegeLabel}{\College}
+    \TaskCoverFullMetadataRow{college}{\FixedCoverCollegeLabel}{\College}
   };
   \node[anchor=north west,inner sep=0pt] at
     ([xshift=\SZTUPageLeftMargin,yshift=-\SZTUMetadataRowTwoTop]current page.north west) {%
-    \TaskCoverFullMetadataRow{\FixedCoverMajorLabel}{\Major}
+    \TaskCoverFullMetadataRow{major}{\FixedCoverMajorLabel}{\Major}
   };
   \node[anchor=north west,inner sep=0pt] at
     ([xshift=\SZTUPageLeftMargin,yshift=-\SZTUMetadataRowThreeTop]current page.north west) {%
-    \TaskCoverShortMetadataRow{\FixedCoverClassLabel}{\ClassName}{\FixedCoverStudentIdLabel}{\StudentIdBreakable}
+    \TaskCoverShortMetadataRow{class_name}{\FixedCoverClassLabel}{\ClassName}{student_id}{\FixedCoverStudentIdLabel}{\StudentIdBreakable}
   };
   \node[anchor=north west,inner sep=0pt] at
     ([xshift=\SZTUPageLeftMargin,yshift=-\SZTUMetadataRowFourTop]current page.north west) {%
-    \TaskCoverShortMetadataRow{\FixedCoverStudentNameLabel}{\StudentName}{\FixedCoverAdvisorLabel}{\Advisor}
+    \TaskCoverShortMetadataRow{student_name}{\FixedCoverStudentNameLabel}{\StudentName}{advisor}{\FixedCoverAdvisorLabel}{\Advisor}
   };
 \end{tikzpicture}
 \null
@@ -344,6 +463,7 @@
   \ReferencesContent
 \end{tcolorbox}
 
+\ifnum\GraduationYear<2027\relax
 \SZTUFormTightJoin
 \begin{tcolorbox}[taskfixed]
   \SectionTitleText{\FixedTopicSectionTitle}\par
@@ -370,6 +490,15 @@
   \TaskSelfSignatureLine{\FixedJointProposedLabel\JointProposedBox}
   \par\endgroup
 \end{tcolorbox}
+\else
+\TaskJoinRevisedTopic
+\begin{tcolorbox}[taskfixed,height=\TaskRevisedTopicHeight,
+  overlay unbroken and last={\TaskRevisedTopicContent}]
+\end{tcolorbox}
+\ifdim\dimexpr\TaskRevisedTopicHeight+\SZTUCollegeOpinionHeight\relax>\textheight\else
+  \nobreak
+\fi
+\fi
 
 \SZTUFormTightJoin
 \begin{tcolorbox}[

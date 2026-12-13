@@ -11,6 +11,12 @@ python tools/render.py --doc thesis
 
 论文 PDF 输出到 `thesis/sztuthesis_main.pdf`；过程文档输出到 `work/<doc>/main.pdf`。用户提供的 `work/<doc>.json` 是源数据，会进版本控制；`work/<doc>/` 和 PDF 是生成物，不提交。
 
+任务书按 `metadata.graduation_year` 选择 2027 届新版或旧版选题信息。生成可编辑的 `work/task-book/task-book.docx` 时，先安装 `python-docx` 和 Wingdings 2 字体，再运行：
+
+```powershell
+python tools/render.py --doc task-book --format word --data work\task-book.json
+```
+
 ## 目录
 
 | 路径 | 内容 |

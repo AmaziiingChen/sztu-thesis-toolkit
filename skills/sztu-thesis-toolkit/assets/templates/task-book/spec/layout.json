@@ -102,20 +102,23 @@
     "cohort_top_mm": 100.1,
     "cohort_inner_gap_em": 0.25,
     "title_field_top_mm": 132.8,
-    "school_name_space_before_pt": 62.4,
-    "school_name_space_after_pt": 0.0,
-    "document_title_space_after_pt": 0.0,
-    "cohort_space_after_pt": 61.0,
+    "word_number_space_before_pt": 6.7,
+    "school_name_space_before_pt": 81.6,
+    "school_name_space_after_pt": 8.3,
+    "document_title_space_after_pt": 14.0,
+    "cohort_space_after_pt": 63.0,
     "metadata_rows_top_mm": [187.8, 209.8, 231.8, 253.8],
     "metadata_row_height_mm": 21.0,
-    "metadata_space_after_pt_one_line": 106.3,
-    "metadata_space_after_pt_two_lines": 71.8,
+    "word_metadata_row_height_mm": 22.0,
+    "metadata_space_after_pt_one_line": 97.3,
+    "metadata_space_after_pt_two_lines": 60.7,
     "metadata_column_gap_mm": 8.0,
     "short_field_underline_width_mm": 42.0,
     "full_field_underline_width_mm": 121.16,
     "title_underline_width_mm": 132.0,
     "title_label_to_rule_gap_max_mm": 1.5,
     "title_max_lines": 2,
+    "title_latex_width_mode": "measured",
     "title_second_line_alignment": "center",
     "title_underline_clearance_mm": 0.1,
     "title_underline_clearance_max_mm": 0.35,
@@ -127,6 +130,13 @@
     "title_latex_two_line_subscript_rule_offset_mm": 0.3,
     "title_cell_vertical_padding_mm": 0.5,
     "title_cell_horizontal_padding_mm": 1.5,
+    "title_line_height_mm": 11.0,
+    "word_fill_line_height_pt": 22,
+    "word_title_baseline_drop_half_pt": 1,
+    "word_metadata_baseline_drop_half_pt": 2,
+    "word_deep_descender_pt": 2.5,
+    "word_rule_ink_clearance_min_mm": 0.05,
+    "word_rule_ink_clearance_max_mm": 1.2,
     "underline_pt": 0.5
   },
   "notice": {
@@ -134,9 +144,9 @@
     "first_item_top_mm": 71.05,
     "page_top_skip_mm": 13.5,
     "title_to_items_mm": 21.5,
-    "title_space_after_pt": 39.25,
-    "hanging_indent_twip": 403,
-    "hanging_chars_hundredth": 168,
+    "title_space_after_pt": 54.0,
+    "hanging_indent_twip": 353,
+    "word_line_height_pt": 21.6,
     "item_space_after_pt": 0.0
   },
   "paragraphs": {
@@ -162,6 +172,7 @@
     "top_bottom_padding_mm": 1.0,
     "flow_vertical_padding_mm": 1.0,
     "flow_end_space_mm": 0.0,
+    "word_nested_table_separator_pt": 1.0,
     "section_title_content_gap_mm": 1.0
   },
   "section_min_heights_mm": {
@@ -170,14 +181,38 @@
     "schedule": 0.0,
     "required_materials_and_references": 0.0,
     "topic_information": 21.96,
-    "college_leader_opinion": 33.249
+    "college_leader_opinion": 66.2
+  },
+  "topic_information_2027": {
+    "height_pt": 398.35,
+    "heading_baseline_pt": 16.58,
+    "word_heading_before_pt": 0.74,
+    "first_caption_gap_pt": 19.44,
+    "option_line_gap_pt": 31.2,
+    "signature_gap_pt": 62.4,
+    "line_pitch_pt": 15.6,
+    "font_size_pt": 12,
+    "option_indent_pt": 12,
+    "nature_positions_pt": [12, 120.03],
+    "vertical_positions_pt": [12, 114.03, 180.03, 246.05],
+    "method_positions_pt": [18, 120.03, 228.03],
+    "signature_left_pt": 228.03,
+    "signature_rule_pt": [312.05, 384.07],
+    "rule_offset_pt": 1.98,
+    "rule_width_pt": 0.6,
+    "checkbox_advance_pt": 12,
+    "fields": {
+      "vertical_research": [306.05, 372.05],
+      "horizontal_research": [162.03, 384.08],
+      "industry_project": [276.05, 384.07],
+      "other": [60.0, 228.02]
+    }
   },
   "signature": {
     "right_inset_mm": 7.5,
     "advisor_blank_width_mm": 45.0,
     "college_leader_blank_width_mm": 50.0,
-    "college_blank_paragraphs": 4,
-    "college_opinion_label_indent_mm": 3.175,
+    "word_college_handwriting_space_after_pt": 112.9,
     "topic_other_blank_width_mm": 32.0,
     "topic_project_label_width_mm": 25.0,
     "topic_project_blank_width_mm": 65.0,
@@ -208,19 +243,21 @@
     "max_height_mm": 170.0
   },
   "embedded_table": {
-    "width_mm": 142.0,
+    "width_mm": 146.51,
     "border_pt": 0.5,
     "cell_padding_mm": 1.2,
     "caption_space_before_pt": 3.0,
     "caption_space_after_pt": 3.0
   },
   "figure_group": {
-    "width_mm": 142.0,
+    "width_mm": 146.51,
     "column_gap_mm": 3.0,
     "max_item_height_mm": 72.0
   },
   "equation": {
     "width_mm": 142.0,
+    "word_numbered_center_fraction": 0.64,
+    "number_clearance_mm": 1.0,
     "space_before_pt": 3.0,
     "space_after_pt": 3.0
   }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""统一渲染入口：论文或 7 套过程文档 → PDF。
+"""统一渲染入口：论文和过程文档导出 PDF，任务书也可导出 Word。
 
 论文：python tools/render.py --doc thesis
 过程文档：python tools/render.py --doc proposal --data work/proposal.json --out work/proposal
@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+from importlib.util import find_spec
 import os
 import re
 import shutil
@@ -103,7 +104,11 @@ def render_thesis() -> int:
 
 def render_process(args: argparse.Namespace) -> int:
     doc = args.doc
-    script = REPO_ROOT / "templates" / doc / "latex" / "render.py"
+    word = args.format == "word"
+    if word and find_spec("docx") is None:
+        print("Word 导出需要 python-docx，请运行 python -m pip install python-docx", file=sys.stderr)
+        return 1
+    script = REPO_ROOT / "templates" / doc / ("word" if word else "latex") / "render.py"
     if not script.is_file():
         print(f"找不到渲染器：{script}", file=sys.stderr)
         return 1
@@ -123,6 +128,20 @@ def render_process(args: argparse.Namespace) -> int:
     out.mkdir(parents=True, exist_ok=True)
 
     command = [sys.executable, str(script), "--data", str(data)]
+    if word:
+        output = out / "task-book.docx"
+        command += ["--output", str(output)]
+        if args.overwrite:
+            command.append("--overwrite")
+        code = run(command)
+        if code != 0:
+            return code
+        if not output.is_file():
+            print("渲染返回成功，但输出目录没有 task-book.docx", file=sys.stderr)
+            return 1
+        print(f"\nWord：{output}")
+        return 0
+
     if doc in ASSESSMENTS:
         command += ["--output", str(out)]
     else:
@@ -162,11 +181,14 @@ def render_process(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--doc", choices=DOCS, required=True, help="文档类型")
+    parser.add_argument("--format", choices=("pdf", "word"), default="pdf", help="默认 pdf；任务书支持 word")
     parser.add_argument("--data", help="过程文档的 JSON 数据；缺省用模板自带的 normal.json")
     parser.add_argument("--out", help="输出目录；缺省为 work/<doc>")
     parser.add_argument("--overwrite", action="store_true", help="覆盖已存在的输出")
     parser.add_argument("--no-compile", action="store_true", help="只生成 TeX，不编译 PDF")
     args = parser.parse_args()
+    if args.format == "word" and (args.doc != "task-book" or args.no_compile):
+        parser.error("--format word 仅用于任务书，并且不能与 --no-compile 同用")
 
     if args.doc == "thesis":
         if args.data or args.out:

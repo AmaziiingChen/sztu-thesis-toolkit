@@ -110,12 +110,29 @@
 
 ## 任务书与中期检查的字段
 
-`task-book`：
+### 任务书 `task-book`
 
 - `metadata`：`graduation_year`、`title`、`student_name`、`student_id`、`college`、`major`、`class_name`、`advisor`；
-- `sections`：`basic_content_and_requirements`、`schedule`、`required_materials`、`references`、`topic_information`（对象，含 `nature`、`source`）。
+- `sections`：`basic_content_and_requirements`、`schedule`、`required_materials`、`references`、`topic_information`。
+- 封面题目交给模板按实际字宽自动排为一行或两行，并将两行分别在横线上居中。按原文填写，可用 `runs` 表达上下标。正文、进度、资料和参考文献可以续页。
 
-`topic_information` 的取值：
+**2027 届及以后**使用以下三项单选，完整示例见 `templates/task-book/fixtures/normal.json`。
+
+- `nature` 选 `graduation_design`（毕业设计）或 `graduation_thesis`（毕业论文）。
+- `source` 按下表填写一个主要来源对象。
+- `proposal_method` 独立选 `teacher`（教师自拟）、`student`（学生自拟）或 `teacher_student_joint`（师生共拟）。
+
+| `source.type` | 新版表单选项 | 附加字段 |
+| --- | --- | --- |
+| `vertical_research` | 纵向科研项目 | `level` 选 `national`、`provincial_ministerial` 或 `other`。选择 `other` 时填 `other_level`，最多 5 字，表单已印「级」 |
+| `horizontal_research` | 横向科研项目 | `organization` 填合作单位，最多 18 字 |
+| `industry_project` | 企业或行业真实项目 | `organization` 填企业或行业，最多 8 字 |
+| `student_practice` | 学生创新训练、学科竞赛或实习实践 | 无 |
+| `other` | 其他来源 | `description` 填说明，最多 13 字 |
+
+附填栏居中。中英文、数字和标点均按字符计，渲染器还会校验实际宽度。超长时请用户确认简称，也可以把附填字段传为 `""`，保留选框和横线供打印后手写。
+
+**2026 届及以前**沿用旧版 `topic_information`，完整示例见 `templates/task-book/fixtures/minimal.json`。
 
 | 字段 | 取值 | 说明 |
 | --- | --- | --- |
@@ -124,14 +141,14 @@
 | `source.type` | `practice_project` | 实践项目；`source` 只需 `type` |
 | `source.type` | `self_proposed` | 自拟课题；还需 `self_proposed_by`：`teacher`、`student` 或 `teacher_student_joint` |
 
-`source` 是对象，不是字符串；写错类型会在 schema 校验时失败。
+已用旧结构填写的 2027 届 JSON，应先保留原稿，再请用户确认新版的主要来源和拟定方式。旧分类无法同时确定这两项。
 
-`midterm`：
+### 中期检查 `midterm`
 
 - `metadata`：`student_name`、`college`、`major`、`class_name`、`advisor`、`check_date`、`title`；
 - `sections`：`directory`（`{level, title, number?}` 数组，`number` 可为 `null` 让渲染器自动编号）、`main_research_content`、`progress`。
 
-这两套的完整示例见各自 `fixtures/normal.json`；字段名以上表为准。
+完整示例见 `templates/midterm/fixtures/normal.json`。
 
 ## 文本块写法
 
@@ -166,6 +183,15 @@ python tools/check_delivery.py --doc <doc> --pdf work\<doc>\main.pdf --json work
 ```
 
 输出：`work/<doc>/main.pdf`。
+
+任务书需要可编辑的 Word 时，从同一份 JSON 生成 `work/task-book/task-book.docx`。Word 路径需要 `python-docx` 和系统字体 Wingdings 2，还需要常规任务书字体及 Times New Roman 的粗体、斜体、粗斜体。
+
+```powershell
+python -m pip install python-docx
+python tools/render.py --doc task-book --format word --data work\task-book.json --out work\task-book --overwrite
+```
+
+打开 DOCX 检查封面、分区续页和选题勾选。已有旧工作区时，可用更新后的 Skill 将任务书初始化到一个新目录，在新目录中用 `--data` 指向原稿 JSON。图片路径仍相对原 JSON 解析。若需改选题字段，先复制原稿及相对路径引用的图片，再在副本中修改。
 
 多份文档共用同一人/题目时，可选跑 `check_profile.py` 查 `title`/`student_name`/`student_id`/`college`/`major`/`advisor` 是否一致；它只报告冲突，不合并 JSON，也不要求存在 `work/profile.json`。
 

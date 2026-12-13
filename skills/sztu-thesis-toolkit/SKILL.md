@@ -1,6 +1,6 @@
 ---
 name: sztu-thesis-toolkit
-description: 把用户提供的正文、数据和图片排成深圳技术大学本科毕业论文、开题报告、任务书、中期检查、指导教师评审表、评阅教师评审表、答辩记录与成绩评定表的 PDF。用户要求生成或修改这些文档时使用。
+description: 把用户提供的正文、数据和图片排成深圳技术大学本科毕业论文、开题报告、任务书、中期检查、指导教师评审表、评阅教师评审表、答辩记录与成绩评定表的 PDF。任务书也可导出可编辑的 Word，支持 2027 届新版选题信息。用户要求生成或修改这些文档时使用。
 ---
 
 # 深圳技术大学论文排版
@@ -85,6 +85,8 @@ python tools/render.py --doc <doc> --data work\<doc>.json --out work\<doc> --ove
    带 `comments` 栏的三张单页表如果是有意留白供手写，加 `--allow-blank-form`；它只跳过 `comments` 空白提示，其他错误照常失败。答辩记录没有 `comments`，无需这个参数。
 
 6. 检查输出 `main.pdf` 的页数和字段。
+
+任务书按 `metadata.graduation_year` 选择版式。2027 届起按新版分别填写选题性质、主要来源和题目拟定方式。封面题目交给渲染器测量并自动换行。需要 Word 或从旧工作区使用新版时，按 `<skill-dir>/references/process-docs.md` 的任务书流程操作。
 
 评审表、答辩记录、成绩评定表必须单页；溢出时缩短内容，不要缩字号，也不要改 `spec/layout.json`。有 `comments` 栏的评审表与成绩表默认空数组，留白给教师手写。
 

@@ -1,6 +1,6 @@
 # SZTU 论文与过程文档工具包
 
-把深圳技术大学本科毕业论文和 7 套过程文档的 LaTeX 模板交给 Agent：用户提供正文、数据和图片，Agent 按 skill 的流程填进模板并编译，得到 PDF。
+把深圳技术大学本科毕业论文和 7 套过程文档的模板交给 Agent。用户提供正文、数据和图片，Agent 按 skill 流程生成 PDF；任务书还可生成可编辑的 Word。
 
 > 桌面端应用：**[SZTU 文档工作台（SZTU Docs Studio）](https://docs.amaziiiing.com/)** —— 面向深圳技术大学（SZTU）本科生的本地优先毕业论文与过程文档工具（内置编译环境，支持 Windows / macOS，官网下载：<https://docs.amaziiiing.com/>）。
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 毕业论文 | `thesis/content/` 的 `.tex` | `thesis/sztuthesis_main.pdf` |
 | 开题报告 | JSON | `main.pdf` |
-| 任务书 | JSON | `main.pdf` |
+| 任务书（含 2027 届新模板） | JSON | `main.pdf`、`task-book.docx` |
 | 中期检查 | JSON | `main.pdf` |
 | 指导教师评审表 | JSON | 单页 `main.pdf` |
 | 评阅教师评审表 | JSON | 单页 `main.pdf` |
@@ -125,7 +125,7 @@ python tools/sync_skill_assets.py --check
    python tools/check_delivery.py --doc proposal --pdf work\proposal\main.pdf --json work\proposal.json
    ```
 
-初始化只补齐缺少的文件，已有 `README.md` 等会保留，不会覆盖。skill 更新不会自动改写已有工作区；需要新模板时重新运行初始化或手动比对。
+初始化只补齐缺少的文件，已有内容保留。从旧工作区使用新版任务书时，在新目录初始化 `--doc task-book`，再用 `--data` 指向原数据。新版选题字段和 Word 导出依赖见 [过程文档说明](skills/sztu-thesis-toolkit/references/process-docs.md#任务书-task-book)。
 
 `SKILL.md` 里有完整的论文/过程文档流程、字段约定、交付门禁和中文检查命令。`references/` 是展开说明。
 

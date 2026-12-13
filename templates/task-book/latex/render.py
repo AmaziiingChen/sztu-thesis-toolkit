@@ -21,7 +21,6 @@ if str(TEMPLATES_DIR) not in sys.path:
     sys.path.insert(0, str(TEMPLATES_DIR))
 
 from common.python.content import (  # noqa: E402
-    display_width,
     figure_caption_runs,
     resolve_list_marker,
     starts_with_calendar_date,
@@ -36,7 +35,7 @@ from common.python.process_form import (  # noqa: E402
     load_process_document_layout,
     process_form_latex_tokens,
 )
-from common.python.equation import latex_display  # noqa: E402
+from common.python.equation import latex_display, latex_math  # noqa: E402
 
 
 CJK_CHARACTER = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
@@ -131,7 +130,8 @@ def _render_rich_run(run: dict[str, Any], text: str) -> str:
 
 def _cjk_widow_target(runs: list[dict[str, Any]]) -> tuple[int, int] | None:
     """Keep a final CJK glyph and trailing punctuation with its predecessor."""
-    flat = "".join(run["text"] for run in runs)
+    # A formula is one boundary, so never join two CJK glyphs across it.
+    flat = "".join(run.get("text", "\uFFFC") for run in runs)
     index = len(flat) - 1
     while index >= 0 and flat[index].isspace():
         index -= 1
@@ -145,7 +145,7 @@ def _cjk_widow_target(runs: list[dict[str, Any]]) -> tuple[int, int] | None:
         return None
     cursor = 0
     for run_index, run in enumerate(runs):
-        next_cursor = cursor + len(run["text"])
+        next_cursor = cursor + len(run.get("text", "\uFFFC"))
         if cursor <= index < next_cursor:
             return run_index, index - cursor
         cursor = next_cursor
@@ -156,6 +156,9 @@ def rich_runs(runs: list[dict[str, Any]]) -> str:
     rendered: list[str] = []
     widow_target = _cjk_widow_target(runs)
     for run_index, run in enumerate(runs):
+        if run.get("type") == "inline_equation":
+            rendered.append("$" + latex_math(run["expression"]) + "$")
+            continue
         if widow_target is not None and run_index == widow_target[0]:
             split_at = widow_target[1]
             if split_at:
@@ -167,50 +170,18 @@ def rich_runs(runs: list[dict[str, Any]]) -> str:
     return "".join(rendered)
 
 
-def split_cover_title_runs(
-    runs: list[dict[str, Any]], *, line_capacity: float
-) -> list[list[dict[str, Any]]]:
-    """Split the official cover title into one or two style-preserving lines."""
-
-    if line_capacity <= 0:
-        raise RuntimeError("cover title line capacity must be positive")
-    lines: list[list[dict[str, Any]]] = [[]]
-    line_width = 0.0
-    for source_run in runs:
-        for char in source_run["text"]:
-            if char == "\n":
-                if not lines[-1]:
-                    continue
-                if len(lines) == 2:
-                    raise ValueError(
-                        "metadata.title exceeds the official two-line cover capacity"
-                    )
-                lines.append([])
-                line_width = 0.0
-                continue
-            width = display_width(char)
-            if line_width + width > line_capacity and lines[-1]:
-                if len(lines) == 2:
-                    raise ValueError(
-                        "metadata.title exceeds the official two-line cover capacity"
-                    )
-                lines.append([])
-                line_width = 0.0
-            if lines[-1] and all(
-                lines[-1][-1].get(key) == source_run.get(key)
-                for key in ("script", "italic", "bold")
-            ):
-                lines[-1][-1]["text"] += char
-            else:
-                copied = dict(source_run)
-                copied["text"] = char
-                lines[-1].append(copied)
-            line_width += width
-    if not lines[-1]:
-        lines.pop()
-    if not 1 <= len(lines) <= 2:
-        raise ValueError("metadata.title must occupy one or two cover lines")
-    return lines
+def cover_title_candidates(runs: list[dict[str, Any]], splitter) -> str:
+    """Emit styled candidates for XeLaTeX to measure in the cover fonts."""
+    candidates = []
+    for lines in splitter(runs):
+        first = lines[0]
+        second = lines[1] if len(lines) == 2 else []
+        first_sub = int(any(run.get("script") == "sub" for run in first))
+        second_sub = int(any(run.get("script") == "sub" for run in second))
+        candidates.append(
+            rf"\TaskCoverTitleCandidate{{{rich_runs(first)}}}{{{rich_runs(second)}}}{{{first_sub}}}{{{second_sub}}}{{{len(lines)}}}"
+        )
+    return "%\n".join(candidates)
 
 
 def _safe_asset_name(source: Path) -> str:
@@ -239,10 +210,11 @@ def render_blocks(
     *,
     data_dir: Path,
     assets_dir: Path,
+    region: str,
     paragraph_macro: str = "TaskBodyParagraph",
 ) -> str:
     rendered: list[str] = []
-    for block in blocks:
+    for index, block in enumerate(blocks):
         block_type = block["type"]
         if block_type == "paragraph":
             rendered.append(rf"\{paragraph_macro}{{{rich_runs(block['runs'])}}}")
@@ -253,11 +225,12 @@ def render_blocks(
             asset_name = _safe_asset_name(source)
             assets_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, assets_dir / asset_name)
-            caption_runs = block.get("caption_runs")
+            caption_runs = figure_caption_runs(block) if block.get("id") else block.get("caption_runs")
             caption = rich_runs(caption_runs) if caption_runs else ""
             rendered.append(
                 rf"\TaskFigure{{assets/{tex_escape(asset_name)}}}"
-                rf"{{{float(block['width_mm']):g}mm}}{{{caption}}}"
+                rf"{{{float(block['width_mm']):g}mm}}"
+                rf"{{{float(LAYOUT['image']['max_height_mm']):g}mm}}{{{caption}}}"
             )
         elif block_type == "data_table":
             rendered.append(render_data_table(block))
@@ -271,9 +244,12 @@ def render_blocks(
             )
         elif block_type == "equation":
             config = LAYOUT["equation"]
+            expression = block["expression"]
+            label = block.get("equation_label")
             rendered.append(
                 rf"\par\vspace{{{config['space_before_pt']:g}pt}}"
-                f"{latex_display(block['expression'], block.get('equation_label'))}"
+                rf"\TaskCheckEquationWidth{{{region}:{index}}}{{{latex_math(expression)}}}{{{label or ''}}}"
+                f"{latex_display(expression, label)}"
                 rf"\vspace{{{config['space_after_pt']:g}pt}}\par"
             )
         else:
@@ -446,6 +422,7 @@ def fonts_tex(fonts: dict[str, Path]) -> str:
             rf"\newfontfamily\heitiLatin[{simhei_options}]{{{simhei}}}",
             rf"\newCJKfontfamily\songti[{simsun_options}]{{{simsun}}}",
             rf"\newCJKfontfamily\songtiBold[{simsun_options}]{{{simsun}}}",
+            rf"\newfontfamily\songtiLatin[{simsun_options}]{{{simsun}}}",
             rf"\setmainfont[Path={{{times_dir}}},BoldFont={{{times_bold}}},ItalicFont={{{times_italic}}},BoldItalicFont={{{times_bold_italic}}}]{{{times}}}",
             "",
         ]
@@ -471,6 +448,11 @@ def typography_tex(layout: dict[str, Any]) -> str:
     notice = layout.get("notice", {})
     padding = float(table["horizontal_padding_mm"])
     table_width = float(table["width_mm"])
+    equation = LAYOUT["equation"]
+    word_equation_width = (
+        float(equation["width_mm"]) * float(equation["word_numbered_center_fraction"])
+        - 2 * float(table["horizontal_padding_mm"])
+    )
     right_inset = float(signature["right_inset_mm"])
     topic_size_pt = float(_style(layout, "topic_body")["size_pt"])
     topic_project_indent_mm = (
@@ -582,6 +564,7 @@ def typography_tex(layout: dict[str, Any]) -> str:
             rf"\newcommand{{\SZTUMetadataRowTwoTop}}{{{float(cover['metadata_rows_top_mm'][1]):g}mm}}",
             rf"\newcommand{{\SZTUMetadataRowThreeTop}}{{{float(cover['metadata_rows_top_mm'][2]):g}mm}}",
             rf"\newcommand{{\SZTUMetadataRowFourTop}}{{{float(cover['metadata_rows_top_mm'][3]):g}mm}}",
+            rf"\newcommand{{\SZTUMetadataRowHeight}}{{{float(cover['metadata_row_height_mm']):g}mm}}",
             rf"\newcommand{{\SZTUMetadataColumnGap}}{{{float(cover['metadata_column_gap_mm']):g}mm}}",
             rf"\newcommand{{\SZTUShortFieldUnderlineWidth}}{{{float(cover['short_field_underline_width_mm']):g}mm}}",
             rf"\newcommand{{\SZTUShortFieldLabelWidth}}{{{(float(cover['content_width_mm']) - 2 * float(cover['short_field_underline_width_mm']) - float(cover['metadata_column_gap_mm'])) / 2:g}mm}}",
@@ -597,6 +580,8 @@ def typography_tex(layout: dict[str, Any]) -> str:
             rf"\newcommand{{\SZTUNoticeHangingIndent}}{{{(float(notice['hanging_chars_hundredth']) / 100 * 10.5) if 'hanging_chars_hundredth' in notice else (float(notice.get('hanging_indent_twip', 403)) / 20):g}pt}}",
             rf"\newcommand{{\SZTUNoticeItemGap}}{{{float(notice.get('item_space_after_pt', 0.0)):g}pt}}",
             rf"\newcommand{{\SZTUTableWidth}}{{{table_width:g}mm}}",
+            rf"\newcommand{{\SZTUEquationNumberClearance}}{{{float(LAYOUT['equation']['number_clearance_mm']):g}mm}}",
+            rf"\newcommand{{\SZTUWordNumberedEquationWidth}}{{{word_equation_width:g}mm}}",
             *process_form_latex_tokens(layout),
             rf"\newcommand{{\SZTUBodyLineSpacing}}{{{float(paragraphs['body_line_spacing']):g}}}",
             rf"\newcommand{{\SZTUNoticeLineSpacing}}{{{float(paragraphs['notice_line_spacing']):g}}}",
@@ -609,7 +594,7 @@ def typography_tex(layout: dict[str, Any]) -> str:
             rf"\newcommand{{\SZTUScheduleMinHeight}}{{{height('schedule', 'schedule'):g}mm}}",
             rf"\newcommand{{\SZTUMaterialsMinHeight}}{{{height('required_materials_and_references', 'materials_and_references'):g}mm}}",
             rf"\newcommand{{\SZTUTopicInfoHeight}}{{{float(pagination.get('topic_information_height_mm', topic_height)):g}mm}}",
-            rf"\newcommand{{\SZTUCollegeOpinionHeight}}{{{max(float(pagination.get('college_leader_opinion_height_mm', college_height)), 66.2):g}mm}}",
+            rf"\newcommand{{\SZTUCollegeOpinionHeight}}{{{max(float(pagination.get('college_leader_opinion_height_mm', college_height)), college_height):g}mm}}",
             rf"\newcommand{{\SZTUSignatureRightInset}}{{{float(signature['right_inset_mm']):g}mm}}",
             rf"\newcommand{{\SZTUTeacherSignatureBlank}}{{{float(signature.get('teacher_blank_width_mm', signature.get('advisor_blank_width_mm'))):g}mm}}",
             rf"\newcommand{{\SZTUCollegeSignatureBlank}}{{{float(signature.get('college_leader_blank_width_mm', signature.get('college_blank_width_mm'))):g}mm}}",
@@ -850,12 +835,94 @@ def topic_tex(topic: dict[str, Any]) -> dict[str, str]:
     }
 
 
+def topic_2027_tex(topic: dict[str, Any], fixed: dict[str, Any], layout: dict[str, Any]) -> dict[str, str]:
+    config = layout["topic_information_2027"]
+    labels = fixed["topic_information_2027"]
+    source = topic["source"]
+    source_type = source["type"]
+    y = config["heading_baseline_pt"]
+    advance = config["checkbox_advance_pt"]
+    elements: list[str] = []
+
+    def literal(text: str, x: float = 0, *, heading: bool = False) -> None:
+        command = "TaskRevisedTopicHeading" if heading else "TaskRevisedTopicText"
+        value = tex_escape(text).replace(" ", r"\hspace{0.5em}")
+        elements.append(rf"\TaskRevisedTopicAt{{{x:g}}}{{{y:g}}}{{\{command}{{{value}}}}}")
+
+    def choice(label: str, x: float, selected: bool) -> None:
+        elements.append(rf"\TaskRevisedTopicAt{{{x:g}}}{{{y:g}}}{{\TaskRevisedTopicText{{{_box(selected)}}}}}")
+        literal(label, x + advance)
+
+    def rule(start: float, end: float) -> None:
+        baseline = y + config["rule_offset_pt"]
+        elements.append(rf"\TaskRevisedTopicRule{{{start:g}}}{{{end:g}}}{{{baseline:g}}}")
+
+    def field(source_key: str, field_key: str, value: str, *, suffix: str = "") -> None:
+        start, end = config["fields"][source_key]
+        if value:
+            width = end - start - 2
+            elements.append(
+                rf"\TaskRevisedTopicAt[base]{{{(start + end) / 2:g}}}{{{y:g}}}{{"
+                rf"\TaskRevisedTopicValue{{{width:g}}}{{{tex_escape(value)}}}{{{field_key}}}}}"
+            )
+        if suffix:
+            literal(suffix, end)
+        rule(start, end + (advance if suffix else 0))
+
+    literal(fixed["section_labels"]["topic_information"], heading=True)
+    y += config["first_caption_gap_pt"]
+    gap = config["option_line_gap_pt"]
+    literal(labels["nature_label"])
+    y += gap
+    for (key, label), x in zip(labels["nature_options"].items(), config["nature_positions_pt"]):
+        choice(label, x, topic["nature"] == key)
+    y += gap
+    literal(labels["source_label"])
+    y += gap
+    source_labels = labels["source_options"]
+    origin, *levels = config["vertical_positions_pt"]
+    is_vertical = source_type == "vertical_research"
+    choice(source_labels["vertical_research"], origin, is_vertical)
+    for (key, label), x in zip(labels["vertical_levels"].items(), levels):
+        choice(label, x, is_vertical and source["level"] == key)
+    field("vertical_research", "other_level", source.get("other_level", "") if is_vertical else "",
+          suffix=labels["vertical_level_suffix"])
+
+    fields = {"horizontal_research": "organization", "industry_project": "organization", "other": "description"}
+    for option in ("horizontal_research", "industry_project", "student_practice", "other"):
+        y += gap
+        selected = source_type == option
+        choice(source_labels[option], config["option_indent_pt"], selected)
+        key = fields.get(option)
+        if key:
+            field(option, key, source[key] if selected else "")
+
+    y += gap
+    literal(labels["method_label"])
+    y += gap
+    saved_methods = fixed["topic_information"]["self_proposed_by_options"]
+    for (key, label), x in zip(saved_methods.items(), config["method_positions_pt"]):
+        choice(label, x, topic["proposal_method"] == key)
+    y += config["signature_gap_pt"]
+    literal(fixed["signature_labels"]["advisor"], config["signature_left_pt"], heading=True)
+    rule(*config["signature_rule_pt"])
+    return {
+        "TaskRevisedTopicContent": "%\n".join(elements),
+        "TaskRevisedTopicHeight": f"{config['height_pt']:g}bp",
+        "TaskRevisedTopicFontSize": f"{config['font_size_pt']:g}bp",
+        "TaskRevisedTopicLinePitch": f"{config['line_pitch_pt']:g}bp",
+        "TaskRevisedTopicRuleWidth": f"{config['rule_width_pt']:g}bp",
+    }
+
+
 def data_tex(
     data: dict[str, Any],
     *,
     data_dir: Path,
     assets_dir: Path,
-    cover_title_lines: list[list[dict[str, Any]]],
+    cover_title_tex: str,
+    fixed: dict[str, Any],
+    layout: dict[str, Any],
 ) -> str:
     metadata = data["metadata"]
     sections = data["sections"]
@@ -865,20 +932,7 @@ def data_tex(
     macros = {
         "GraduationYear": tex_escape(str(metadata["graduation_year"])),
         "TaskTitle": rich_runs(metadata["title"]),
-        "TaskCoverTitleLineCount": str(len(cover_title_lines)),
-        "TaskCoverTitleLineOneHasSubscript": str(
-            int(any(run.get("script") == "sub" for run in cover_title_lines[0]))
-        ),
-        "TaskCoverTitleLineTwoHasSubscript": str(
-            int(
-                len(cover_title_lines) == 2
-                and any(run.get("script") == "sub" for run in cover_title_lines[1])
-            )
-        ),
-        "TaskCoverTitleLineOne": rich_runs(cover_title_lines[0]),
-        "TaskCoverTitleLineTwo": (
-            rich_runs(cover_title_lines[1]) if len(cover_title_lines) == 2 else ""
-        ),
+        "TaskCoverTitleCandidates": cover_title_tex,
         "StudentName": tex_escape(metadata["student_name"]),
         "StudentId": tex_escape(metadata["student_id"]),
         "StudentIdBreakable": student_id_breakable,
@@ -888,12 +942,14 @@ def data_tex(
         "Advisor": tex_escape(metadata["advisor"]),
         "BasicContent": render_blocks(
             sections["basic_content_and_requirements"],
+            region="body",
             data_dir=data_dir,
             assets_dir=assets_dir,
         ),
         "ScheduleContent": render_schedule(sections["schedule"]),
         "RequiredMaterialsContent": render_blocks(
             sections["required_materials"],
+            region="materials",
             data_dir=data_dir,
             assets_dir=assets_dir,
         ),
@@ -902,7 +958,11 @@ def data_tex(
         ),
         "ReferencesContent": render_references(sections["references"]),
     }
-    macros.update(topic_tex(sections["topic_information"]))
+    topic = sections["topic_information"]
+    if metadata["graduation_year"] >= 2027:
+        macros.update(topic_2027_tex(topic, fixed["body"], layout))
+    else:
+        macros.update(topic_tex(topic))
     lines = ["% Generated file. Edit the JSON source, not this file."]
     lines.extend(rf"\long\def\{name}{{{value}}}" for name, value in macros.items())
     return "\n".join(lines) + "\n"
@@ -931,18 +991,6 @@ def render(
     data = model.validate_data(json.loads(data_path.read_text(encoding="utf-8")))
     layout = load_process_document_layout(script_dir.parent / "spec" / "layout.json")
     fixed = _read_object(script_dir.parent / "spec" / "fixed-content.json")
-    cover = layout["cover"]
-    cover_title_style = _style(layout, "cover_title_value")
-    cover_title_em_mm = float(cover_title_style["size_pt"]) * 25.4 / 72.0
-    cover_title_lines = split_cover_title_runs(
-        data["metadata"]["title"],
-        line_capacity=float(
-            cover.get(
-                "title_line_capacity_units",
-                float(cover["title_underline_width_mm"]) / cover_title_em_mm,
-            )
-        ),
-    )
     fonts = resolve_font_files(
         REQUIRED_FONT_KEYS,
         local_font_dir=REPOSITORY_DIR,
@@ -959,7 +1007,9 @@ def render(
             data,
             data_dir=data_path.resolve().parent,
             assets_dir=assets_dir,
-            cover_title_lines=cover_title_lines,
+            cover_title_tex=cover_title_candidates(data["metadata"]["title"], model.cover_title_line_candidates),
+            fixed=fixed,
+            layout=layout,
         ),
         encoding="utf-8",
     )
@@ -976,17 +1026,9 @@ def render(
     shutil.copy2(script_dir / "main.tex", output_dir / "main.tex")
 
     if compile_pdf:
-        pdf = output_dir / "main.pdf"
-        if pdf.is_file():
-            pdf.unlink()
         command = ["xelatex", "-interaction=nonstopmode", "-halt-on-error", "main.tex"]
-        try:
-            for _ in range(2):
-                subprocess.run(command, cwd=output_dir, check=True)
-        except subprocess.CalledProcessError:
-            if pdf.is_file():
-                pdf.unlink()
-            raise
+        for _ in range(2):
+            subprocess.run(command, cwd=output_dir, check=True)
     return output_dir / ("main.pdf" if compile_pdf else "main.tex")
 
 

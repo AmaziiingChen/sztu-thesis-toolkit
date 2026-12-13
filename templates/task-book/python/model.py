@@ -1,4 +1,4 @@
-"""Validate and normalize the task-book LaTeX input."""
+"""Validate and normalize the shared Word/LaTeX task-book input."""
 
 from __future__ import annotations
 
@@ -48,8 +48,63 @@ ADVISOR_TITLE_PATTERN = re.compile(
 )
 TOPIC_NATURES = {"graduation_design", "graduation_thesis"}
 SOURCE_TYPES = {"research_project", "practice_project", "self_proposed"}
+CURRENT_TOPIC_SOURCE_TYPES = {
+    "vertical_research", "horizontal_research", "industry_project", "student_practice", "other",
+}
 PROJECT_LEVELS = {"national", "provincial_ministerial", "other"}
 SELF_PROPOSED_BY = {"teacher", "student", "teacher_student_joint"}
+TOPIC_DETAIL_LIMITS = {
+    "vertical_research": 5,
+    "horizontal_research": 18,
+    "industry_project": 8,
+    "other": 13,
+}
+TOPIC_LINE_BREAK = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+
+
+def cover_title_line_candidates(runs: list[dict[str, Any]]) -> list[list[list[dict[str, Any]]]]:
+    """Return one- and two-line candidates without changing rich text styles."""
+    text = "".join(run["text"] for run in runs)
+    styled_ranges = []
+    offset = 0
+    for run in runs:
+        end = offset + len(run["text"])
+        styled_ranges.append((offset, end, run))
+        offset = end
+
+    def segment(start: int, end: int) -> list[dict[str, Any]]:
+        while start < end and text[start].isspace():
+            start += 1
+        while start < end and text[end - 1].isspace():
+            end -= 1
+        parts = [
+            {**run, "text": text[max(start, left):min(end, right)]}
+            for left, right, run in styled_ranges
+            if left < end and right > start and start < end
+        ]
+        return parts
+
+    if "\n" in text:
+        bounds = [(match.start(), match.end()) for match in re.finditer(r"[^\n]+", text) if match.group().strip()]
+        if not 1 <= len(bounds) <= 2:
+            raise DataError("metadata.title must occupy one or two cover lines")
+        return [[segment(*bound) for bound in bounds]]
+
+    preferred = []
+    fallback = []
+    for split in range(len(text) - 1, 0, -1):
+        left, right = text[split - 1], text[split]
+        if not text[:split].strip() or not text[split:].strip() or right.isspace():
+            continue
+        inside_latin_word = left.isascii() and right.isascii() and left.isalnum() and right.isalnum()
+        if inside_latin_word or right in "，。；：！？、,.!?;:）)]】》〉」』”’…":
+            fallback.append(split)
+        else:
+            preferred.append(split)
+    return [
+        [runs],
+        *([segment(0, split), segment(split, len(text))] for split in preferred + fallback),
+    ]
 
 
 def _require_exact_fields(
@@ -126,9 +181,16 @@ def _normalize_references(value: Any) -> list[list[dict[str, Any]]]:
     if not isinstance(value, list) or not 1 <= len(value) <= 100:
         raise DataError(f"{path} must contain 1 to 100 entries")
     return [
-        normalize_paragraph(item, f"{path}[{index}]", 1500)
+        _normalize_text_paragraph(item, f"{path}[{index}]", 1500)
         for index, item in enumerate(value)
     ]
+
+
+def _normalize_text_paragraph(value: Any, path: str, maximum: int) -> list[dict[str, Any]]:
+    runs = normalize_paragraph(value, path, maximum)
+    if any(run.get("type") == "inline_equation" for run in runs):
+        raise DataError(f"{path} supports text and scripts; inline equations belong in the body")
+    return runs
 
 
 def _normalize_topic_information(value: Any) -> dict[str, Any]:
@@ -194,6 +256,51 @@ def _normalize_topic_information(value: Any) -> dict[str, Any]:
     return {"nature": nature, "source": clean_source}
 
 
+def _normalize_topic_information_2027(value: Any) -> dict[str, Any]:
+    path = "sections.topic_information"
+    topic = require_object(value, path)
+    _require_exact_fields(topic, path, required={"nature", "source", "proposal_method"})
+    nature = _require_enum(topic["nature"], f"{path}.nature", TOPIC_NATURES)
+    proposal_method = _require_enum(
+        topic["proposal_method"], f"{path}.proposal_method", SELF_PROPOSED_BY,
+    )
+    source_path = f"{path}.source"
+    source = require_object(topic["source"], source_path)
+    source_type = _require_enum(source.get("type"), f"{source_path}.type", CURRENT_TOPIC_SOURCE_TYPES)
+    clean_source: dict[str, Any] = {"type": source_type}
+    required = {"type"}
+    detail_field = None
+    if source_type == "vertical_research":
+        level = _require_enum(source.get("level"), f"{source_path}.level", PROJECT_LEVELS)
+        required.add("level")
+        clean_source["level"] = level
+        if level == "other":
+            detail_field = "other_level"
+    elif source_type in {"horizontal_research", "industry_project"}:
+        detail_field = "organization"
+    elif source_type == "other":
+        detail_field = "description"
+
+    if detail_field is not None:
+        required.add(detail_field)
+        field_path = f"{source_path}.{detail_field}"
+        raw_text = source.get(detail_field)
+        if not isinstance(raw_text, str) or TOPIC_LINE_BREAK.search(raw_text):
+            raise DataError(f"{field_path} must be a single line")
+        detail = raw_text.strip()
+        if detail_field == "other_level":
+            # The official form supplies the trailing 级 outside the fill line.
+            if detail == "级":
+                raise DataError(f"{field_path} must include a level name before 级")
+            detail = detail.removesuffix("级").rstrip()
+        limit = TOPIC_DETAIL_LIMITS[source_type]
+        if len(detail) > limit:
+            raise DataError(f"{field_path} exceeds {limit} characters")
+        clean_source[detail_field] = detail
+    _require_exact_fields(source, source_path, required=required)
+    return {"nature": nature, "source": clean_source, "proposal_method": proposal_method}
+
+
 def validate_data(raw: Any) -> dict[str, Any]:
     """Return one deterministic normalized model for both output renderers."""
 
@@ -222,7 +329,7 @@ def validate_data(raw: Any) -> dict[str, Any]:
             "metadata.graduation_year must be an integer from "
             f"{GRADUATION_YEAR_MIN} to {GRADUATION_YEAR_MAX}"
         )
-    title = normalize_paragraph(metadata["title"], "metadata.title", 100)
+    title = _normalize_text_paragraph(metadata["title"], "metadata.title", 100)
     if display_width(runs_text(title)) > TITLE_DISPLAY_WIDTH_LIMIT:
         raise DataError(
             "metadata.title exceeds the official cover/table capacity "
@@ -265,22 +372,17 @@ def validate_data(raw: Any) -> dict[str, Any]:
             min_items=0,
         ),
         "references": _normalize_references(sections["references"]),
-        "topic_information": _normalize_topic_information(
-            sections["topic_information"]
-        ),
+        "topic_information": (
+            _normalize_topic_information_2027 if graduation_year >= 2027 else _normalize_topic_information
+        )(sections["topic_information"]),
     }
-    prepare_figure_content(
-        [
-            clean_sections["basic_content_and_requirements"],
-            clean_sections["required_materials"],
-        ]
-    )
-    prepare_equation_content(
-        [
-            clean_sections["basic_content_and_requirements"],
-            clean_sections["required_materials"],
-        ]
-    )
+    content_groups = [
+        clean_sections["basic_content_and_requirements"],
+        [{"type": "paragraph", "runs": entry["content"]} for entry in clean_sections["schedule"]],
+        clean_sections["required_materials"],
+    ]
+    prepare_figure_content(content_groups)
+    prepare_equation_content(content_groups)
     return {
         "schema_version": SCHEMA_VERSION,
         "metadata": clean_metadata,

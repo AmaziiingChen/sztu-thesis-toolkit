@@ -5,6 +5,21 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "metadata", "sections"],
+  "if": {
+    "properties": {
+      "metadata": {"properties": {"graduation_year": {"minimum": 2027}}}
+    }
+  },
+  "then": {
+    "properties": {
+      "sections": {"properties": {"topic_information": {"$ref": "#/$defs/topicInformation2027"}}}
+    }
+  },
+  "else": {
+    "properties": {
+      "sections": {"properties": {"topic_information": {"$ref": "#/$defs/topicInformation"}}}
+    }
+  },
   "properties": {
     "schema_version": {"const": "0.1"},
     "metadata": {
@@ -71,7 +86,7 @@
           "maxItems": 100,
           "items": {"$ref": "#/$defs/referenceParagraph"}
         },
-        "topic_information": {"$ref": "#/$defs/topicInformation"}
+        "topic_information": {"type": "object"}
       }
     }
   },
@@ -169,6 +184,71 @@
           "enum": ["teacher", "student", "teacher_student_joint"]
         }
       }
+    },
+    "topicInformation2027": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nature", "source", "proposal_method"],
+      "properties": {
+        "nature": {"enum": ["graduation_design", "graduation_thesis"]},
+        "source": {
+          "oneOf": [
+            {"$ref": "#/$defs/verticalResearchSource"},
+            {"$ref": "#/$defs/organizationSource"},
+            {"$ref": "#/$defs/studentPracticeSource"},
+            {"$ref": "#/$defs/otherTopicSource"}
+          ]
+        },
+        "proposal_method": {"enum": ["teacher", "student", "teacher_student_joint"]}
+      }
+    },
+    "verticalResearchSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "level"],
+      "properties": {
+        "type": {"const": "vertical_research"},
+        "level": {"enum": ["national", "provincial_ministerial", "other"]},
+        "other_level": {
+          "$ref": "#/$defs/topicDetail",
+          "maxLength": 6,
+          "anyOf": [{"maxLength": 5}, {"pattern": "级$"}],
+          "not": {"pattern": "^\\s*级\\s*$"}
+        }
+      },
+      "if": {"properties": {"level": {"const": "other"}}},
+      "then": {"required": ["other_level"]},
+      "else": {"not": {"required": ["other_level"]}}
+    },
+    "organizationSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "organization"],
+      "properties": {
+        "type": {"enum": ["horizontal_research", "industry_project"]},
+        "organization": {"$ref": "#/$defs/topicDetail", "maxLength": 18}
+      },
+      "if": {"properties": {"type": {"const": "industry_project"}}},
+      "then": {"properties": {"organization": {"maxLength": 8}}}
+    },
+    "studentPracticeSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {"type": {"const": "student_practice"}}
+    },
+    "otherTopicSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "description"],
+      "properties": {
+        "type": {"const": "other"},
+        "description": {"$ref": "#/$defs/topicDetail", "maxLength": 13}
+      }
+    },
+    "topicDetail": {
+      "type": "string",
+      "not": {"pattern": "[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]"}
     }
   }
 }
